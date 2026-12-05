@@ -19,6 +19,12 @@ public class SecurityEntry extends TransactionEntry {
   public SecurityEntry(
       LedgerAccount account, Security security, BigDecimal quantity, BigDecimal executionPrice) {
     super(account);
+
+    if (!account.acceptsScurities()) {
+
+      throw new IllegalArgumentException("Account type cannot accept securities");
+    }
+
     this.security = security;
     this.quantity = quantity;
     this.executionPrice = executionPrice;

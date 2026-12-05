@@ -9,10 +9,8 @@ import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
-import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Currency;
-import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -58,5 +56,11 @@ public abstract class LedgerAccount {
     return name;
   }
 
-  public abstract BigDecimal calculateInterest(List<DailyBalance> dailyBalances);
+  public boolean acceptsLedgerEntryType(LedgerEntryType type) {
+    return type == LedgerEntryType.GENERAL;
+  }
+
+  public boolean acceptsScurities() {
+    return false;
+  }
 }

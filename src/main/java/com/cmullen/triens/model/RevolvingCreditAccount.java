@@ -31,4 +31,9 @@ public class RevolvingCreditAccount extends FinancialAccount {
   public BigDecimal getUtilization(BigDecimal balance) {
     return balance.negate().divide(creditLimit, MathContext.DECIMAL64);
   }
+
+  @Override
+  public boolean acceptsLedgerEntryType(LedgerEntryType type) {
+    return type == LedgerEntryType.PRINCIPAL || type == LedgerEntryType.INTEREST;
+  }
 }

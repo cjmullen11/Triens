@@ -5,6 +5,7 @@ import com.cmullen.triens.model.HistoricalPrice;
 import com.cmullen.triens.model.LedgerEntry;
 import com.cmullen.triens.model.SecurityEntry;
 import com.cmullen.triens.model.TransactionEntry;
+import com.cmullen.triens.model.TransactionStatus;
 import com.cmullen.triens.repository.HistoricalPriceRepository;
 import com.cmullen.triens.repository.TransactionEntryRepository;
 import java.math.BigDecimal;
@@ -17,7 +18,11 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+@Service
+@Transactional(readOnly = true)
 public class BalanceService {
 
   private final TransactionEntryRepository transactionEntryRepository;
@@ -31,16 +36,21 @@ public class BalanceService {
   }
 
   public DailyBalance getBalance(UUID account, LocalDate date) {
-    BigDecimal cashBalance = BigDecimal.ZERO;
-    BigDecimal holdingsBalance = BigDecimal.ZERO;
-    BigDecimal unsettledCashDelta = BigDecimal.ZERO;
-    BigDecimal unsettledHoldingsDelta = BigDecimal.ZERO;
+    BigDecimal generalCashBalance = BigDecimal.ZERO,
+        unsettledGeneralCashDelta = BigDecimal.ZERO,
+        principalCashBalance = BigDecimal.ZERO,
+        unsettledPrincipalCashDelta = BigDecimal.ZERO,
+        interestCashBalance = BigDecimal.ZERO,
+        unsettledInterestCashDelta = BigDecimal.ZERO,
+        holdingsBalance = BigDecimal.ZERO,
+        unsettledHoldingsDelta = BigDecimal.ZERO;
 
     Map<UUID, HistoricalPrice> historicalPrices = new HashMap<>();
 
     List<TransactionEntry> entries =
-        transactionEntryRepository.findByAccount_IdAndTransaction_EffectiveDateLessThanEqual(
-            account, date);
+        transactionEntryRepository
+            .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateLessThanEqual(
+                account, TransactionStatus.INITIATED, date);
 
     for (TransactionEntry entry : entries) {
 
@@ -52,11 +62,33 @@ public class BalanceService {
       if (entry instanceof LedgerEntry) {
         LedgerEntry ledgerEntry = (LedgerEntry) entry;
 
-        if (settled) {
-          cashBalance = cashBalance.add(ledgerEntry.getAmount());
-        } else {
-          unsettledCashDelta = unsettledCashDelta.add(ledgerEntry.getAmount());
+        switch (ledgerEntry.getType()) {
+          case GENERAL:
+            if (settled) {
+              generalCashBalance = generalCashBalance.add(ledgerEntry.getAmount());
+            } else {
+              unsettledGeneralCashDelta = unsettledGeneralCashDelta.add(ledgerEntry.getAmount());
+            }
+            break;
+          case INTEREST:
+            if (settled) {
+              interestCashBalance = interestCashBalance.add(ledgerEntry.getAmount());
+            } else {
+              unsettledInterestCashDelta = unsettledInterestCashDelta.add(ledgerEntry.getAmount());
+            }
+            break;
+          case PRINCIPAL:
+            if (settled) {
+              principalCashBalance = principalCashBalance.add(ledgerEntry.getAmount());
+            } else {
+              unsettledPrincipalCashDelta =
+                  unsettledPrincipalCashDelta.add(ledgerEntry.getAmount());
+            }
+            break;
+          default:
+            throw new IllegalStateException("Unsupported ledger entry type");
         }
+
       } else if (entry instanceof SecurityEntry) {
         SecurityEntry securityEntry = (SecurityEntry) entry;
         BigDecimal price =
@@ -79,7 +111,15 @@ public class BalanceService {
     }
 
     return new DailyBalance(
-        date, cashBalance, holdingsBalance, unsettledCashDelta, unsettledHoldingsDelta);
+        date,
+        generalCashBalance,
+        unsettledGeneralCashDelta,
+        principalCashBalance,
+        unsettledPrincipalCashDelta,
+        interestCashBalance,
+        unsettledInterestCashDelta,
+        holdingsBalance,
+        unsettledHoldingsDelta);
   }
 
   // inclusive of both ends
@@ -91,13 +131,17 @@ public class BalanceService {
     List<DailyBalance> balances = new ArrayList<>();
     List<TransactionEntry> transactionEntries =
         transactionEntryRepository
-            .findByAccount_IdAndTransaction_EffectiveDateLessThanEqualOrderByTransaction_EffectiveDateAsc(
-                account, end);
+            .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateLessThanEqual(
+                account, TransactionStatus.INITIATED, end);
 
     List<TransactionEntry> unsettledEntries = new ArrayList<>();
 
-    BigDecimal cashBalance = BigDecimal.ZERO;
-    BigDecimal unsettledCashDelta = BigDecimal.ZERO;
+    BigDecimal generalCashBalance = BigDecimal.ZERO,
+        unsettledGeneralCashDelta = BigDecimal.ZERO,
+        principalCashBalance = BigDecimal.ZERO,
+        unsettledPrincipalCashDelta = BigDecimal.ZERO,
+        interestCashBalance = BigDecimal.ZERO,
+        unsettledInterestCashDelta = BigDecimal.ZERO;
     List<UUID> relevantSecurities = new ArrayList<>();
     Map<UUID, BigDecimal> holdings = new HashMap<>();
     Map<UUID, BigDecimal> unsettledHoldings = new HashMap<>();
@@ -133,10 +177,34 @@ public class BalanceService {
         if (entry instanceof LedgerEntry) {
           LedgerEntry ledgerEntry = (LedgerEntry) entry;
 
-          if (settled) {
-            cashBalance = cashBalance.add(ledgerEntry.getAmount());
-          } else {
-            unsettledCashDelta = unsettledCashDelta.add(ledgerEntry.getAmount());
+          switch (ledgerEntry.getType()) {
+            case GENERAL:
+              if (settled) {
+                generalCashBalance = generalCashBalance.add(ledgerEntry.getAmount());
+              } else {
+                unsettledGeneralCashDelta = unsettledGeneralCashDelta.add(ledgerEntry.getAmount());
+              }
+              break;
+            case INTEREST:
+              if (settled) {
+                interestCashBalance = interestCashBalance.add(ledgerEntry.getAmount());
+              } else {
+                unsettledInterestCashDelta =
+                    unsettledInterestCashDelta.add(ledgerEntry.getAmount());
+              }
+              break;
+            case PRINCIPAL:
+              if (settled) {
+                principalCashBalance = principalCashBalance.add(ledgerEntry.getAmount());
+              } else {
+                unsettledPrincipalCashDelta =
+                    unsettledPrincipalCashDelta.add(ledgerEntry.getAmount());
+              }
+              break;
+            default:
+              throw new IllegalStateException("Unsupported ledger entry type");
+          }
+          if (!settled) {
             unsettledEntries.add(entry);
           }
 
@@ -176,8 +244,25 @@ public class BalanceService {
           if (unsettledEntry instanceof LedgerEntry) {
             LedgerEntry ledgerEntry = (LedgerEntry) unsettledEntry;
 
-            cashBalance = cashBalance.add(ledgerEntry.getAmount());
-            unsettledCashDelta = unsettledCashDelta.subtract(ledgerEntry.getAmount());
+            switch (ledgerEntry.getType()) {
+              case GENERAL:
+                generalCashBalance = generalCashBalance.add(ledgerEntry.getAmount());
+                unsettledGeneralCashDelta =
+                    unsettledGeneralCashDelta.subtract(ledgerEntry.getAmount());
+                break;
+
+              case INTEREST:
+                interestCashBalance = interestCashBalance.add(ledgerEntry.getAmount());
+                unsettledInterestCashDelta =
+                    unsettledInterestCashDelta.subtract(ledgerEntry.getAmount());
+                break;
+
+              case PRINCIPAL:
+                principalCashBalance = principalCashBalance.add(ledgerEntry.getAmount());
+                unsettledPrincipalCashDelta =
+                    unsettledPrincipalCashDelta.subtract(ledgerEntry.getAmount());
+                break;
+            }
 
           } else if (unsettledEntry instanceof SecurityEntry) {
             SecurityEntry securityEntry = (SecurityEntry) unsettledEntry;
@@ -204,13 +289,13 @@ public class BalanceService {
                   .orElseThrow());
         }
 
-        BigDecimal holdingsValue = BigDecimal.ZERO;
+        BigDecimal holdingsBalance = BigDecimal.ZERO;
         for (Map.Entry<UUID, BigDecimal> holdingsEntry : holdings.entrySet()) {
           UUID securityId = holdingsEntry.getKey();
           BigDecimal quantity = holdingsEntry.getValue();
 
-          holdingsValue =
-              holdingsValue.add(
+          holdingsBalance =
+              holdingsBalance.add(
                   quantity.multiply(historicalPrices.get(securityId).getClosingPrice()));
         }
 
@@ -226,7 +311,15 @@ public class BalanceService {
 
         DailyBalance db =
             new DailyBalance(
-                current, cashBalance, holdingsValue, unsettledCashDelta, unsettledHoldingsDelta);
+                current,
+                generalCashBalance,
+                unsettledGeneralCashDelta,
+                principalCashBalance,
+                unsettledPrincipalCashDelta,
+                interestCashBalance,
+                unsettledInterestCashDelta,
+                holdingsBalance,
+                unsettledHoldingsDelta);
 
         balances.add(db);
       }

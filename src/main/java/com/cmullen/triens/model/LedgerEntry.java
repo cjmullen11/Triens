@@ -15,6 +15,12 @@ public class LedgerEntry extends TransactionEntry {
 
   public LedgerEntry(LedgerAccount account, BigDecimal amount, LedgerEntryType type) {
     super(account);
+
+    if (type == null || !account.acceptsLedgerEntryType(type)) {
+      throw new IllegalArgumentException(
+          "Ledger entry type " + type + " is not permitted for this account");
+    }
+
     this.amount = amount;
     this.type = type;
   }
@@ -25,5 +31,9 @@ public class LedgerEntry extends TransactionEntry {
 
   public BigDecimal getAmount() {
     return amount;
+  }
+
+  public LedgerEntryType getType() {
+    return type;
   }
 }
