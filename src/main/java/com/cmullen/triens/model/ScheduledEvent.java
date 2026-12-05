@@ -48,6 +48,8 @@ public abstract class ScheduledEvent {
 
   private Instant cancelledAt;
 
+  private int leadDays;
+
   @PrePersist
   protected void onCreate() {
     createdAt = Instant.now();
@@ -63,21 +65,13 @@ public abstract class ScheduledEvent {
     // JPA
   }
 
-  public ScheduledEvent(String name, String description, Recurrence recurrence, LocalDate nextRun) {
+  public ScheduledEvent(
+      String name, String description, Recurrence recurrence, LocalDate nextRun, int leadDays) {
     this.name = name;
     this.description = description;
     this.recurrence = recurrence;
     this.nextRun = nextRun;
-  }
-
-  public boolean isDue(Instant now) {
-    // TODO
-    return false;
-  }
-
-  // To be called when run at dueDate
-  private Instant calculateNextRun() {
-    return null;
+    this.leadDays = leadDays;
   }
 
   // the last time this scheduled event ran, not necessarily that its corresponding transaction
@@ -109,5 +103,9 @@ public abstract class ScheduledEvent {
   public void setNextRun(LocalDate next) {
     lastRun = nextRun;
     nextRun = next;
+  }
+
+  public int getLeadDays() {
+    return leadDays;
   }
 }

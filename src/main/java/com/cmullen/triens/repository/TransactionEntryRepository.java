@@ -16,4 +16,7 @@ public interface TransactionEntryRepository extends JpaRepository<TransactionEnt
   List<TransactionEntry>
       findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateLessThanEqualOrderByTransaction_EffectiveDateAsc(
           UUID account, TransactionStatus status, LocalDate date);
+
+  List<TransactionEntry> findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateBetween(
+      UUID account, TransactionStatus status, LocalDate start, LocalDate end);
 }

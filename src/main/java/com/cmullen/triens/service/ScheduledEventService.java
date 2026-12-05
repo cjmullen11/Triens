@@ -1,5 +1,6 @@
 package com.cmullen.triens.service;
 
+import com.cmullen.triens.config.TriensProperties;
 import com.cmullen.triens.dto.CreateLedgerEntryRequest;
 import com.cmullen.triens.dto.CreateRecurringTransactionEventRequest;
 import com.cmullen.triens.dto.CreateSecurityEntryRequest;
@@ -7,17 +8,23 @@ import com.cmullen.triens.dto.CreateTransactionEntryRequest;
 import com.cmullen.triens.model.DailyBalance;
 import com.cmullen.triens.model.FinancialAccount;
 import com.cmullen.triens.model.InterestEvent;
+import com.cmullen.triens.model.InterestPeriod;
 import com.cmullen.triens.model.LedgerAccount;
 import com.cmullen.triens.model.LedgerEntry;
+import com.cmullen.triens.model.LedgerEntryType;
 import com.cmullen.triens.model.Recurrence;
 import com.cmullen.triens.model.RecurringTransactionEvent;
+import com.cmullen.triens.model.RevolvingCreditAccount;
 import com.cmullen.triens.model.ScheduledEvent;
 import com.cmullen.triens.model.Security;
 import com.cmullen.triens.model.SecurityEntry;
 import com.cmullen.triens.model.TransactionEntry;
+import com.cmullen.triens.model.TransactionStatus;
+import com.cmullen.triens.model.TransactionType;
 import com.cmullen.triens.repository.LedgerAccountRepository;
 import com.cmullen.triens.repository.ScheduledEventRepository;
 import com.cmullen.triens.repository.SecurityRepository;
+import com.cmullen.triens.repository.TransactionEntryRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -30,11 +37,13 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class ScheduledEventService {
 
+  private final TriensProperties config;
   private final ScheduledEventRepository scheduledEventRepository;
   private final TransactionService transactionService;
   private final BalanceService balanceService;
   private final LedgerAccountRepository ledgerAccountRepository;
   private final SecurityRepository securityRepository;
+  private final TransactionEntryRepository transactionEntryRepository;
 
   // Constructor injection
   public ScheduledEventService(
@@ -42,12 +51,16 @@ public class ScheduledEventService {
       TransactionService transactionService,
       BalanceService balanceService,
       LedgerAccountRepository ledgerAccountRepository,
-      SecurityRepository securityRepository) {
+      SecurityRepository securityRepository,
+      TransactionEntryRepository transactionEntryRepository,
+      TriensProperties config) {
     this.scheduledEventRepository = scheduledEventRepository;
     this.transactionService = transactionService;
     this.balanceService = balanceService;
     this.ledgerAccountRepository = ledgerAccountRepository;
     this.securityRepository = securityRepository;
+    this.transactionEntryRepository = transactionEntryRepository;
+    this.config = config;
   }
 
   // Event creation
@@ -56,13 +69,19 @@ public class ScheduledEventService {
       CreateRecurringTransactionEventRequest dto) {
 
     return new RecurringTransactionEvent(
-        dto.description(), dto.type(), dto.entries(), dto.nextRun(), dto.recurrence(), dto.name());
+        dto.description(),
+        dto.type(),
+        dto.entries(),
+        dto.nextRun(),
+        dto.recurrence(),
+        dto.name(),
+        dto.leadDays());
   }
 
   @Transactional
   public InterestEvent createInterestEvent(
       String name, Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
-    return new InterestEvent(name, recurrence, nextRun, account);
+    return new InterestEvent(name, recurrence, nextRun, account, 0);
   }
 
   // Event management
@@ -76,14 +95,19 @@ public class ScheduledEventService {
   public void updateScheduledEvent() {}
 
   // Scheduled execution
-  @Scheduled(cron = "0 0 3 * * *")
+  // max leadDays = 7
+  @Scheduled(cron = "${triens.scheduling.cron}", zone = "${triens.time-zone}")
   @Transactional
   public void processDueEvents() {
+    LocalDate today = LocalDate.now(config.timeZone());
     List<ScheduledEvent> dueEvents =
-        scheduledEventRepository.findByActiveTrueAndNextRunLessThan(LocalDate.now());
+        scheduledEventRepository.findByActiveTrueAndNextRunLessThanEqual(
+            today.plusDays(config.scheduling().maxLeadDays()));
 
     for (ScheduledEvent event : dueEvents) {
-      executeEvent(event);
+      if (!event.getNextRun().minusDays(event.getLeadDays()).isAfter(today)) {
+        executeEvent(event);
+      }
     }
   }
 
@@ -139,8 +163,46 @@ public class ScheduledEventService {
 
   private void executeInterestEvent(InterestEvent event) {
     FinancialAccount account = event.getAccount();
-    List<DailyBalance> dailyBalances;
-    BigDecimal interestAmount = event.getAccount().calculateInterest(dailyBalances);
+    if (account instanceof RevolvingCreditAccount) {
+      RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
+      InterestPeriod lastPeriod = revolvingCreditAccount.getInterestPeriod(event.getLastRun());
+      DailyBalance statementBalance =
+          balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriod.end());
+
+      LocalDate start = lastPeriod.end().plusDays(1);
+      LocalDate end = lastPeriod.end().withDayOfMonth(revolvingCreditAccount.getStatementDueDate());
+      if (end.isBefore(start)) {
+        end.plusMonths(1);
+      }
+
+      List<TransactionEntry> entries =
+          transactionEntryRepository
+              .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateBetween(
+                  revolvingCreditAccount.getUUID(), TransactionStatus.INITIATED, start, end);
+
+      if (revolvingCreditAccount.isGracePeriodEligible(statementBalance, entries)) {
+        return;
+      }
+    }
+
+    InterestPeriod period = account.getInterestPeriod(event.getNextRun());
+    List<DailyBalance> dailyBalances =
+        balanceService.getBalances(account.getUUID(), period.start(), period.end());
+    BigDecimal interestAmount = account.calculateInterest(dailyBalances);
+    if (interestAmount.equals(BigDecimal.ZERO)) {
+      updateNextRun(event);
+      return;
+    }
+    List<TransactionEntry> interestEntries = new ArrayList<>() {};
+    interestEntries.add(new LedgerEntry(account, interestAmount, LedgerEntryType.INTEREST));
+
+    transactionService.proposeTransaction(
+        event.getDescription(),
+        TransactionType.INTEREST_CHARGE,
+        event.getNextRun(),
+        interestEntries,
+        event);
+    updateNextRun(event);
   }
 
   // Scheduling utilities

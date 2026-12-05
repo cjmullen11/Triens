@@ -6,6 +6,7 @@ import java.math.BigDecimal;
 
 @Entity
 public class BankAccount extends FinancialAccount {
+
   @Column(precision = 19, scale = 2)
   private BigDecimal overdraftLimit;
 }

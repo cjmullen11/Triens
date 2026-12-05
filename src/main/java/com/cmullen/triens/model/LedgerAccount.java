@@ -63,4 +63,8 @@ public abstract class LedgerAccount {
   public boolean acceptsScurities() {
     return false;
   }
+
+  public UUID getUUID() {
+    return id;
+  }
 }

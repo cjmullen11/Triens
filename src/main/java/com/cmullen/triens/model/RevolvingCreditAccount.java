@@ -7,6 +7,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.time.LocalDate;
+import java.util.List;
 
 @Entity
 public class RevolvingCreditAccount extends FinancialAccount {
@@ -35,5 +37,40 @@ public class RevolvingCreditAccount extends FinancialAccount {
   @Override
   public boolean acceptsLedgerEntryType(LedgerEntryType type) {
     return type == LedgerEntryType.PRINCIPAL || type == LedgerEntryType.INTEREST;
+  }
+
+  @Override
+  public InterestPeriod getInterestPeriod(LocalDate postingDate) {
+    LocalDate end = getStatementClosingDate(postingDate);
+
+    if (end.isAfter(postingDate)) {
+      end = getStatementClosingDate(postingDate.minusMonths(1));
+    }
+
+    LocalDate start = getStatementClosingDate(end.minusMonths(1)).plusDays(1);
+
+    return new InterestPeriod(start, end);
+  }
+
+  private LocalDate getStatementClosingDate(LocalDate date) {
+    return date.withDayOfMonth(Math.min(statementClosingDay, date.lengthOfMonth()));
+  }
+
+  @Override
+  public BigDecimal calculateInterest(List<DailyBalance> DailyBalances) {
+    return null;
+  }
+
+  public boolean isGracePeriodEligible(
+      DailyBalance closingDailyBalance, List<TransactionEntry> entriesSinceClose) {
+    return false;
+  }
+
+  public int getStatementClosingDate() {
+    return statementClosingDay;
+  }
+
+  public int getStatementDueDate() {
+    return statementDueDay;
   }
 }

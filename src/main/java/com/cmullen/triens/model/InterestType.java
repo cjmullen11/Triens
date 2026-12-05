@@ -3,5 +3,6 @@ package com.cmullen.triens.model;
 public enum InterestType {
   NONE,
   SIMPLE,
-  COMPOUND
+  DAILY_COMPOUNDING,
+  MONTHLY_COMPOUNDING
 }

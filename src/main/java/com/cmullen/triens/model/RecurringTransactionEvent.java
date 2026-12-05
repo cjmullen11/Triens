@@ -26,8 +26,9 @@ public class RecurringTransactionEvent extends ScheduledEvent {
       List<CreateTransactionEntryRequest> entries,
       LocalDate nextRun,
       Recurrence recurrence,
-      String name) {
-    super(name, description, recurrence, nextRun);
+      String name,
+      int leadDays) {
+    super(name, description, recurrence, nextRun, leadDays);
     this.type = type;
     entryTemplates = entries;
   }

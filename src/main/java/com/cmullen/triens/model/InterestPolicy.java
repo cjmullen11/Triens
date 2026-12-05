@@ -1,38 +1,73 @@
 package com.cmullen.triens.model;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.math.BigDecimal;
+import java.math.MathContext;
 import java.util.List;
 
+@Embeddable
 public class InterestPolicy {
 
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
   private InterestType interestType;
+
+  @Column(nullable = false, precision = 10, scale = 6)
   private BigDecimal annualRate;
 
-  protected InterestPolicy(InterestType interestType, BigDecimal annualRate) {
+  protected InterestPolicy() {}
+
+  public InterestPolicy(InterestType interestType, BigDecimal annualRate) {
     this.interestType = interestType;
     this.annualRate = annualRate;
   }
 
   public BigDecimal calculateInterest(List<DailyBalance> dailyBalances) {
-
-    switch (interestType) {
-      case COMPOUND:
-        return calculateCompoundInterest(dailyBalances);
-      case NONE:
-        return BigDecimal.ZERO;
-      case SIMPLE:
-        return calculateSimpleInterest(dailyBalances);
-      default:
-        break;
-        // TODO err handle
-    }
+    return switch (interestType) {
+      case DAILY_COMPOUNDING -> calculateDailyCompoundingInterest(dailyBalances);
+      case MONTHLY_COMPOUNDING -> calculateMonthlyCompoundingInterest(dailyBalances);
+      case SIMPLE -> calculateSimpleInterest(dailyBalances);
+      case NONE -> BigDecimal.ZERO;
+    };
   }
 
-  private BigDecimal calculateCompoundInterest(List<DailyBalance> dailyBalances) {
-    return null;
+  private BigDecimal calculateDailyCompoundingInterest(List<DailyBalance> dailyBalances) {
+    BigDecimal interest = BigDecimal.ZERO;
+    BigDecimal dailyRate = getDailyRate();
+
+    for (DailyBalance db : dailyBalances) {
+      BigDecimal interestBearingBalance = db.cashBalance().add(interest);
+
+      interest = interest.add(interestBearingBalance.multiply(dailyRate));
+    }
+
+    return interest;
   }
 
   private BigDecimal calculateSimpleInterest(List<DailyBalance> dailyBalances) {
-    return null;
+    BigDecimal interest = BigDecimal.ZERO;
+    BigDecimal dailyRate = getDailyRate();
+
+    for (DailyBalance db : dailyBalances) {
+      interest = interest.add(db.principalCashBalance().multiply(dailyRate));
+    }
+    return interest;
+  }
+
+  private BigDecimal calculateMonthlyCompoundingInterest(List<DailyBalance> dailyBalances) {
+    BigDecimal interest = BigDecimal.ZERO;
+    BigDecimal dailyRate = getDailyRate();
+
+    for (DailyBalance db : dailyBalances) {
+      interest = interest.add(db.cashBalance().multiply(dailyRate));
+    }
+    return interest;
+  }
+
+  private BigDecimal getDailyRate() {
+    return annualRate.divide(BigDecimal.valueOf(365), MathContext.DECIMAL128);
   }
 }

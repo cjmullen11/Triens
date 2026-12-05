@@ -8,5 +8,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ScheduledEventRepository extends JpaRepository<ScheduledEvent, UUID> {
 
-  List<ScheduledEvent> findByActiveTrueAndNextRunLessThan(LocalDate date);
+  List<ScheduledEvent> findByActiveTrueAndNextRunLessThanEqual(LocalDate date);
 }
