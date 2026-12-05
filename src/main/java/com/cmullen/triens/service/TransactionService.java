@@ -45,12 +45,15 @@ public class TransactionService {
   }
 
   @Transactional
-  private Transaction
-  createTransaction(String description, TransactionType type,
-                    TransactionStatus status, LocalDate effectiveDate,
-                    List<TransactionEntry> entries, ScheduledEvent source) {
-    Transaction transaction = new Transaction(description, type, status,
-                                              effectiveDate, entries, source);
+  private Transaction createTransaction(
+      String description,
+      TransactionType type,
+      TransactionStatus status,
+      LocalDate effectiveDate,
+      List<TransactionEntry> entries,
+      ScheduledEvent source) {
+    Transaction transaction =
+        new Transaction(description, type, status, effectiveDate, entries, source);
     return transactionRepository.save(transaction);
   }
 
@@ -62,38 +65,38 @@ public class TransactionService {
     for (CreateTransactionEntryRequest entry : request.entries()) {
       entries.add(processTransactionEntryRequest(entry));
     }
-    return createTransaction(request.description(), request.type(),
-                             TransactionStatus.INITIATED,
-                             request.effectiveDate(), entries, null);
+    return createTransaction(
+        request.description(),
+        request.type(),
+        TransactionStatus.INITIATED,
+        request.effectiveDate(),
+        entries,
+        null);
   }
 
   // Create and persist a new scheduled transaction
   // status starts as proposed.
   @Transactional
-  public Transaction
-  proposeTransaction(String description, TransactionType type,
-                     LocalDate effectiveDate, List<TransactionEntry> entries,
-                     ScheduledEvent source) {
-    return createTransaction(description, type, TransactionStatus.PROPOSED,
-                             effectiveDate, entries, source);
+  public Transaction proposeTransaction(
+      String description,
+      TransactionType type,
+      LocalDate effectiveDate,
+      List<TransactionEntry> entries,
+      ScheduledEvent source) {
+    return createTransaction(
+        description, type, TransactionStatus.PROPOSED, effectiveDate, entries, source);
   }
 
-  private TransactionEntry
-  processTransactionEntryRequest(CreateTransactionEntryRequest request) {
-    LedgerAccount account =
-        accountRepository.findById(request.accountId()).orElseThrow();
+  private TransactionEntry processTransactionEntryRequest(CreateTransactionEntryRequest request) {
+    LedgerAccount account = accountRepository.findById(request.accountId()).orElseThrow();
     if (request instanceof CreateLedgerEntryRequest) {
-      CreateLedgerEntryRequest ledgerRequest =
-          ((CreateLedgerEntryRequest)request);
-      return new LedgerEntry(account, ledgerRequest.amount());
+      CreateLedgerEntryRequest ledgerRequest = ((CreateLedgerEntryRequest) request);
+      return new LedgerEntry(account, ledgerRequest.amount(), ledgerRequest.type());
     } else if (request instanceof CreateSecurityEntryRequest) {
-      CreateSecurityEntryRequest securityRequest =
-          ((CreateSecurityEntryRequest)request);
-      Security security =
-          securityRepository.findById(securityRequest.securityId())
-              .orElseThrow();
-      return new SecurityEntry(account, security, securityRequest.quantity(),
-                               securityRequest.executionPrice());
+      CreateSecurityEntryRequest securityRequest = ((CreateSecurityEntryRequest) request);
+      Security security = securityRepository.findById(securityRequest.securityId()).orElseThrow();
+      return new SecurityEntry(
+          account, security, securityRequest.quantity(), securityRequest.executionPrice());
     } else {
       throw new IllegalArgumentException();
     }
@@ -102,8 +105,7 @@ public class TransactionService {
   // Transition a proposed transaction to initiated.
   @Transactional
   public Transaction initiateTransaction(UUID transactionId) {
-    Transaction transaction =
-        transactionRepository.findById(transactionId).orElseThrow();
+    Transaction transaction = transactionRepository.findById(transactionId).orElseThrow();
 
     transaction.initiate();
 
@@ -113,8 +115,7 @@ public class TransactionService {
   // Cancel a transaction if its current state permits cancellation.
   @Transactional
   public Transaction cancelTransaction(UUID transactionId) {
-    Transaction transaction =
-        transactionRepository.findById(transactionId).orElseThrow();
+    Transaction transaction = transactionRepository.findById(transactionId).orElseThrow();
 
     transaction.cancel();
 
@@ -124,8 +125,7 @@ public class TransactionService {
   // Mark an individual transaction entry as settled.
   @Transactional
   public TransactionEntry settleEntry(UUID entryId) {
-    TransactionEntry entry =
-        transactionEntryRepository.findById(entryId).orElseThrow();
+    TransactionEntry entry = transactionEntryRepository.findById(entryId).orElseThrow();
     entry.settle();
     return entry;
   }

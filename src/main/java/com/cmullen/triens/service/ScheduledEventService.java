@@ -4,6 +4,7 @@ import com.cmullen.triens.dto.CreateLedgerEntryRequest;
 import com.cmullen.triens.dto.CreateRecurringTransactionEventRequest;
 import com.cmullen.triens.dto.CreateSecurityEntryRequest;
 import com.cmullen.triens.dto.CreateTransactionEntryRequest;
+import com.cmullen.triens.model.DailyBalance;
 import com.cmullen.triens.model.FinancialAccount;
 import com.cmullen.triens.model.InterestEvent;
 import com.cmullen.triens.model.LedgerAccount;
@@ -118,7 +119,8 @@ public class ScheduledEventService {
         CreateLedgerEntryRequest ledgerEntryRequest = (CreateLedgerEntryRequest) req;
         LedgerAccount account =
             ledgerAccountRepository.findById(ledgerEntryRequest.accountId()).orElseThrow();
-        LedgerEntry ledgerEntry = new LedgerEntry(account, ledgerEntryRequest.amount());
+        LedgerEntry ledgerEntry =
+            new LedgerEntry(account, ledgerEntryRequest.amount(), ledgerEntryRequest.type());
         transactionEntires.add(ledgerEntry);
       }
     }
@@ -136,7 +138,9 @@ public class ScheduledEventService {
   }
 
   private void executeInterestEvent(InterestEvent event) {
-    BigDecimal interestAmount = event.getAccount();
+    FinancialAccount account = event.getAccount();
+    List<DailyBalance> dailyBalances;
+    BigDecimal interestAmount = event.getAccount().calculateInterest(dailyBalances);
   }
 
   // Scheduling utilities

@@ -14,7 +14,25 @@ public class InterestPolicy {
   }
 
   public BigDecimal calculateInterest(List<DailyBalance> dailyBalances) {
-    // Implementation for calculating interest
-    return BigDecimal.ZERO;
+
+    switch (interestType) {
+      case COMPOUND:
+        return calculateCompoundInterest(dailyBalances);
+      case NONE:
+        return BigDecimal.ZERO;
+      case SIMPLE:
+        return calculateSimpleInterest(dailyBalances);
+      default:
+        break;
+        // TODO err handle
+    }
+  }
+
+  private BigDecimal calculateCompoundInterest(List<DailyBalance> dailyBalances) {
+    return null;
+  }
+
+  private BigDecimal calculateSimpleInterest(List<DailyBalance> dailyBalances) {
+    return null;
   }
 }

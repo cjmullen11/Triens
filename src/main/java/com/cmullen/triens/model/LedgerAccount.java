@@ -1,10 +1,5 @@
 package com.cmullen.triens.model;
 
-
-import java.time.Instant;
-import java.util.Currency;
-import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -14,47 +9,54 @@ import jakarta.persistence.Inheritance;
 import jakarta.persistence.InheritanceType;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Currency;
+import java.util.List;
+import java.util.UUID;
 
-@Entity 
+@Entity
 @Inheritance(strategy = InheritanceType.JOINED)
-public abstract class LedgerAccount{
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+public abstract class LedgerAccount {
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private UUID id;
 
-    @Column (nullable = false)
-    private String name;
+  @Column(nullable = false)
+  private String name;
 
-    @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+  @Column(nullable = false, updatable = false)
+  private Instant createdAt;
 
-    @Column (nullable = false)
-    private Instant updatedAt;
+  @Column(nullable = false)
+  private Instant updatedAt;
 
-    protected LedgerAccount() {
-        // JPA
-    }
+  protected LedgerAccount() {
+    // JPA
+  }
 
-    @PrePersist
-    protected void onCreate() {
-        createdAt = Instant.now();
-        updatedAt = createdAt;
-    }
+  @PrePersist
+  protected void onCreate() {
+    createdAt = Instant.now();
+    updatedAt = createdAt;
+  }
 
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = Instant.now(); 
-    } 
+  @PreUpdate
+  protected void onUpdate() {
+    updatedAt = Instant.now();
+  }
 
-    @Column(nullable = false)
-    private boolean active;
-    
-    private String description;
+  @Column(nullable = false)
+  private boolean active;
 
-    @Column(nullable = false)
-    private Currency currency;
+  private String description;
 
-    public String getName() {
-        return name;
-    }
+  @Column(nullable = false)
+  private Currency currency;
+
+  public String getName() {
+    return name;
+  }
+
+  public abstract BigDecimal calculateInterest(List<DailyBalance> dailyBalances);
 }
