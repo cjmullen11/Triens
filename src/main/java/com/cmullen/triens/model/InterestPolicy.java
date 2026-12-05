@@ -2,28 +2,19 @@ package com.cmullen.triens.model;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.UUID;
 
-import jakarta.persistence.*;
+public class InterestPolicy {
 
-@Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class InterestPolicy {
+  private InterestType interestType;
+  private BigDecimal annualRate;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+  protected InterestPolicy(InterestType interestType, BigDecimal annualRate) {
+    this.interestType = interestType;
+    this.annualRate = annualRate;
+  }
 
-    @Column(nullable = false, precision = 10, scale = 6)
-    private BigDecimal annualRate;
-
-    protected InterestPolicy() {
-        // JPA
-    }
-
-    protected InterestPolicy(BigDecimal annualRate) {
-        this.annualRate = annualRate;
-    }
-
-    public abstract BigDecimal calculateInterest(List<DailyBalance> dailyBalances);
+  public BigDecimal calculateInterest(List<DailyBalance> dailyBalances) {
+    // Implementation for calculating interest
+    return BigDecimal.ZERO;
+  }
 }

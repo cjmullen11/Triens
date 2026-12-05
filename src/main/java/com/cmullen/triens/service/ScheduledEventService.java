@@ -17,6 +17,7 @@ import com.cmullen.triens.model.TransactionEntry;
 import com.cmullen.triens.repository.LedgerAccountRepository;
 import com.cmullen.triens.repository.ScheduledEventRepository;
 import com.cmullen.triens.repository.SecurityRepository;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -134,7 +135,9 @@ public class ScheduledEventService {
         event.getDescription(), event.getType(), event.getNextRun(), transactionEntries, event);
   }
 
-  private void executeInterestEvent(InterestEvent event) {}
+  private void executeInterestEvent(InterestEvent event) {
+    BigDecimal interestAmount = event.getAccount();
+  }
 
   // Scheduling utilities
   private void updateNextRun(ScheduledEvent event) {
