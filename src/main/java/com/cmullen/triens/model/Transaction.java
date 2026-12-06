@@ -178,4 +178,8 @@ public class Transaction {
   public String getDescription() {
     return description;
   }
+
+  public boolean isInitiated() {
+    return status == TransactionStatus.INITIATED;
+  }
 }

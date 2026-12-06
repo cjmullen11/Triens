@@ -68,6 +68,9 @@ public class ScheduledEventService {
   @Transactional
   public RecurringTransactionEvent createRecurringTransactionEvent(
       CreateRecurringTransactionEventRequest dto) {
+    if (dto.leadDays() < 0 || dto.leadDays() > config.scheduling().maxLeadDays()) {
+      throw new IllegalArgumentException("Invalid lead days");
+    }
 
     return scheduledEventRepository.save(
         new RecurringTransactionEvent(

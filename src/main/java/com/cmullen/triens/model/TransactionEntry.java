@@ -48,6 +48,10 @@ public abstract class TransactionEntry {
   }
 
   public void settle() {
+    if (!transaction.isInitiated()) {
+      throw new IllegalStateException("Transaction must be initiated");
+    }
+
     if (isSettled()) {
       throw new IllegalStateException("Entry is already settled");
     }

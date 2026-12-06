@@ -8,7 +8,6 @@ import com.cmullen.triens.repository.TransactionRepository;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.Currency;
 import java.util.List;
 import java.util.UUID;
@@ -72,23 +71,22 @@ class PersistenceIntegrationTest {
     BankAccount checking = createBankAccount("Checking");
     BankAccount savings = createBankAccount("Savings");
 
-    LedgerEntry debit = new LedgerEntry();
-    ReflectionTestUtils.setField(debit, "account", checking);
-    ReflectionTestUtils.setField(debit, "amount", new BigDecimal("-100.00"));
+    LedgerEntry debit =
+        new LedgerEntry(checking, new BigDecimal("-100.00"), LedgerEntryType.GENERAL);
 
-    LedgerEntry credit = new LedgerEntry();
-    ReflectionTestUtils.setField(credit, "account", savings);
-    ReflectionTestUtils.setField(credit, "amount", new BigDecimal("100.00"));
+    LedgerEntry credit =
+        new LedgerEntry(savings, new BigDecimal("100.00"), LedgerEntryType.GENERAL);
 
-    Transaction transaction = new Transaction();
-
-    ReflectionTestUtils.setField(transaction, "type", TransactionType.ACCOUNT_TRANSFER);
-    ReflectionTestUtils.setField(transaction, "status", TransactionStatus.INITIATED);
-    ReflectionTestUtils.setField(transaction, "effectiveDate", LocalDate.now());
-    ReflectionTestUtils.setField(transaction, "entries", new ArrayList<>(List.of(debit, credit)));
+    Transaction transaction =
+        new Transaction(
+            "Account transfer",
+            TransactionType.ACCOUNT_TRANSFER,
+            TransactionStatus.INITIATED,
+            LocalDate.now(),
+            List.of(debit, credit),
+            null);
 
     transactions.saveAndFlush(transaction);
-
     UUID id = (UUID) ReflectionTestUtils.getField(transaction, "id");
 
     em.clear();
