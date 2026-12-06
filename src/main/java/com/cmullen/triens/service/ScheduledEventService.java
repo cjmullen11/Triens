@@ -11,7 +11,6 @@ import com.cmullen.triens.model.InterestEvent;
 import com.cmullen.triens.model.InterestPeriod;
 import com.cmullen.triens.model.LedgerAccount;
 import com.cmullen.triens.model.LedgerEntry;
-import com.cmullen.triens.model.LedgerEntryType;
 import com.cmullen.triens.model.Recurrence;
 import com.cmullen.triens.model.RecurringTransactionEvent;
 import com.cmullen.triens.model.RevolvingCreditAccount;
@@ -68,20 +67,21 @@ public class ScheduledEventService {
   public RecurringTransactionEvent createRecurringTransactionEvent(
       CreateRecurringTransactionEventRequest dto) {
 
-    return new RecurringTransactionEvent(
-        dto.description(),
-        dto.type(),
-        dto.entries(),
-        dto.nextRun(),
-        dto.recurrence(),
-        dto.name(),
-        dto.leadDays());
+    return scheduledEventRepository.save(
+        new RecurringTransactionEvent(
+            dto.description(),
+            dto.type(),
+            dto.entries(),
+            dto.nextRun(),
+            dto.recurrence(),
+            dto.name(),
+            dto.leadDays()));
   }
 
   @Transactional
   public InterestEvent createInterestEvent(
       String name, Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
-    return new InterestEvent(name, recurrence, nextRun, account, 0);
+    return scheduledEventRepository.save(new InterestEvent(name, recurrence, nextRun, account, 0));
   }
 
   // Event management
@@ -190,11 +190,10 @@ public class ScheduledEventService {
         balanceService.getBalances(account.getUUID(), period.start(), period.end());
     BigDecimal interestAmount = account.calculateInterest(dailyBalances);
     if (interestAmount.equals(BigDecimal.ZERO)) {
-      updateNextRun(event);
       return;
     }
     List<TransactionEntry> interestEntries = new ArrayList<>() {};
-    interestEntries.add(new LedgerEntry(account, interestAmount, LedgerEntryType.INTEREST));
+    interestEntries.add(new LedgerEntry(account, interestAmount, account.getInterestEntryType()));
 
     transactionService.proposeTransaction(
         event.getDescription(),
@@ -202,51 +201,45 @@ public class ScheduledEventService {
         event.getNextRun(),
         interestEntries,
         event);
-    updateNextRun(event);
   }
 
   // Scheduling utilities
   private void updateNextRun(ScheduledEvent event) {
-    LocalDate last = event.getNextRun();
-    switch (event.getRecurrence()) {
-      case BIWEEKLY:
-        event.setNextRun(last.plusWeeks(14));
-        break;
-      case DAILY:
-        event.setNextRun(last.plusDays(1));
-        break;
-      case LAST_OF_MONTH:
-        last.plusMonths(1);
-        last.plusDays(last.lengthOfMonth() - last.getDayOfMonth());
-        event.setNextRun(last);
-        break;
-      case MONTHLY:
-        last.plusMonths(1);
-        event.setNextRun(last);
-        break;
-      case ONCE:
-        event.setNextRun(null);
-        break;
-      case SECOND_LAST_OF_MONTH:
-        last.plusMonths(1);
-        last.plusDays(last.lengthOfMonth() - last.getDayOfMonth() - 2);
-        event.setNextRun(last);
-        break;
-      case THIRD_LAST_OF_MONTH:
-        last.plusMonths(1);
-        last.plusDays(last.lengthOfMonth() - last.getDayOfMonth() - 3);
-        event.setNextRun(last);
-        break;
-      case WEEKLY:
-        last.plusWeeks(1);
-        event.setNextRun(last);
-        break;
-      case YEARLY:
-        last.plusYears(1);
-        event.setNextRun(last);
-        break;
-      default:
-        break;
+    if (event.getRecurrence() == Recurrence.ONCE) {
+      deactivateScheduledEvent(event);
+      return;
     }
+
+    LocalDate nextRun = event.getNextRun();
+
+    nextRun =
+        switch (event.getRecurrence()) {
+          case DAILY -> nextRun.plusDays(1);
+          case WEEKLY -> nextRun.plusWeeks(1);
+          case BIWEEKLY -> nextRun.plusWeeks(2);
+          case MONTHLY -> nextRun.plusMonths(1);
+          case QUARTERLY -> nextRun.plusMonths(3);
+          case ANNUALLY -> nextRun.plusYears(1);
+          case LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1));
+          case SECOND_LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1)).minusDays(1);
+          case THIRD_LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1)).minusDays(2);
+          default ->
+              throw new IllegalArgumentException("Unexpected value: " + event.getRecurrence());
+        };
+
+    event.setNextRun(nextRun);
+  }
+
+  @Transactional
+  public void deactivateScheduledEvent(UUID id) {
+    scheduledEventRepository.findById(id).orElseThrow().deactivate();
+  }
+
+  private void deactivateScheduledEvent(ScheduledEvent event) {
+    event.deactivate();
+  }
+
+  private LocalDate getMonthEnd(LocalDate date) {
+    return date.withDayOfMonth(date.lengthOfMonth());
   }
 }

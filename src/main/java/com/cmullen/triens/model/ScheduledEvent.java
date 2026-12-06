@@ -72,6 +72,7 @@ public abstract class ScheduledEvent {
     this.recurrence = recurrence;
     this.nextRun = nextRun;
     this.leadDays = leadDays;
+    active = true;
   }
 
   // the last time this scheduled event ran, not necessarily that its corresponding transaction
@@ -107,5 +108,15 @@ public abstract class ScheduledEvent {
 
   public int getLeadDays() {
     return leadDays;
+  }
+
+  public void deactivate() {
+    active = false;
+    nextRun = null;
+  }
+
+  public void activate(LocalDate nextRun) {
+    this.nextRun = nextRun;
+    active = true;
   }
 }

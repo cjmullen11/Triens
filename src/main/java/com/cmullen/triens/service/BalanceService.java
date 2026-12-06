@@ -131,7 +131,7 @@ public class BalanceService {
     List<DailyBalance> balances = new ArrayList<>();
     List<TransactionEntry> transactionEntries =
         transactionEntryRepository
-            .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateLessThanEqual(
+            .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateLessThanEqualOrderByTransaction_EffectiveDateAsc(
                 account, TransactionStatus.INITIATED, end);
 
     List<TransactionEntry> unsettledEntries = new ArrayList<>();
