@@ -58,12 +58,20 @@ public class RevolvingCreditAccount extends FinancialAccount {
 
   @Override
   public BigDecimal calculateInterest(List<DailyBalance> DailyBalances) {
-    return null;
+    return getInterestPolicy().calculateInterest(DailyBalances);
   }
 
   public boolean isGracePeriodEligible(
       DailyBalance closingDailyBalance, List<TransactionEntry> entriesSinceClose) {
-    return false;
+    BigDecimal paymentTotal = BigDecimal.ZERO;
+    for (TransactionEntry t : entriesSinceClose) {
+      BigDecimal amount = ((LedgerEntry) t).getAmount();
+      if (amount.compareTo(BigDecimal.ZERO) > 0) {
+        paymentTotal = paymentTotal.add(amount);
+      }
+    }
+
+    return closingDailyBalance.cashBalance().compareTo(paymentTotal) <= 0;
   }
 
   public int getStatementClosingDate() {
@@ -72,5 +80,10 @@ public class RevolvingCreditAccount extends FinancialAccount {
 
   public int getStatementDueDate() {
     return statementDueDay;
+  }
+
+  @Override
+  public LedgerEntryType getInterestEntryType() {
+    return LedgerEntryType.INTEREST;
   }
 }

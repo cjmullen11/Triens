@@ -165,20 +165,19 @@ public class ScheduledEventService {
     FinancialAccount account = event.getAccount();
     if (account instanceof RevolvingCreditAccount) {
       RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
-      InterestPeriod lastPeriod = revolvingCreditAccount.getInterestPeriod(event.getLastRun());
+      InterestPeriod period = account.getInterestPeriod(event.getNextRun());
+
+      InterestPeriod lastPeriod = account.getInterestPeriod(period.start().minusDays(1));
       DailyBalance statementBalance =
           balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriod.end());
-
-      LocalDate start = lastPeriod.end().plusDays(1);
-      LocalDate end = lastPeriod.end().withDayOfMonth(revolvingCreditAccount.getStatementDueDate());
-      if (end.isBefore(start)) {
-        end.plusMonths(1);
-      }
 
       List<TransactionEntry> entries =
           transactionEntryRepository
               .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateBetween(
-                  revolvingCreditAccount.getUUID(), TransactionStatus.INITIATED, start, end);
+                  revolvingCreditAccount.getUUID(),
+                  TransactionStatus.INITIATED,
+                  period.start(),
+                  period.end());
 
       if (revolvingCreditAccount.isGracePeriodEligible(statementBalance, entries)) {
         return;
@@ -189,7 +188,7 @@ public class ScheduledEventService {
     List<DailyBalance> dailyBalances =
         balanceService.getBalances(account.getUUID(), period.start(), period.end());
     BigDecimal interestAmount = account.calculateInterest(dailyBalances);
-    if (interestAmount.equals(BigDecimal.ZERO)) {
+    if (interestAmount.signum() == 0) {
       return;
     }
     List<TransactionEntry> interestEntries = new ArrayList<>() {};

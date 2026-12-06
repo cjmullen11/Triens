@@ -1,5 +1,8 @@
 package com.cmullen.triens.model;
 
+import jakarta.persistence.Entity;
+
+@Entity
 public class LoanAccount extends FinancialAccount {
   @Override
   public boolean acceptsLedgerEntryType(LedgerEntryType type) {

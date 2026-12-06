@@ -1,5 +1,0 @@
-triens:
-  time-zone: America/Chicago
-  scheduling:
-    max-lead-days: 7
-    cron: "0 0 3 * * *"

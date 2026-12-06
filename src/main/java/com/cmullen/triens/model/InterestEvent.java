@@ -28,6 +28,10 @@ public class InterestEvent extends ScheduledEvent {
     this.account = account;
   }
 
+  protected InterestEvent() {
+    // JPA
+  }
+
   public FinancialAccount getAccount() {
     return account;
   }

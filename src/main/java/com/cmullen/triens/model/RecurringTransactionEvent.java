@@ -33,6 +33,10 @@ public class RecurringTransactionEvent extends ScheduledEvent {
     entryTemplates = entries;
   }
 
+  protected RecurringTransactionEvent() {
+    // JPA
+  }
+
   public TransactionType getType() {
     return type;
   }
