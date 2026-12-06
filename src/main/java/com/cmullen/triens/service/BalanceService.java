@@ -1,5 +1,6 @@
 package com.cmullen.triens.service;
 
+import com.cmullen.triens.config.TriensProperties;
 import com.cmullen.triens.model.DailyBalance;
 import com.cmullen.triens.model.HistoricalPrice;
 import com.cmullen.triens.model.LedgerEntry;
@@ -11,7 +12,6 @@ import com.cmullen.triens.repository.TransactionEntryRepository;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -25,14 +25,18 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class BalanceService {
 
+  private final TriensProperties config;
+
   private final TransactionEntryRepository transactionEntryRepository;
   private final HistoricalPriceRepository historicalPriceRepository;
 
   public BalanceService(
       TransactionEntryRepository transactionEntryRepository,
-      HistoricalPriceRepository historicalPriceRepository) {
+      HistoricalPriceRepository historicalPriceRepository,
+      TriensProperties config) {
     this.transactionEntryRepository = transactionEntryRepository;
     this.historicalPriceRepository = historicalPriceRepository;
+    this.config = config;
   }
 
   public DailyBalance getBalance(UUID account, LocalDate date) {
@@ -56,8 +60,7 @@ public class BalanceService {
 
       Instant settledAt = entry.getSettlementInstant();
       boolean settled =
-          settledAt != null
-              && !LocalDate.ofInstant(settledAt, ZoneId.of("America/Chicago")).isAfter(date);
+          settledAt != null && !LocalDate.ofInstant(settledAt, config.timeZone()).isAfter(date);
 
       if (entry instanceof LedgerEntry) {
         LedgerEntry ledgerEntry = (LedgerEntry) entry;
@@ -172,7 +175,7 @@ public class BalanceService {
         Instant settledAt = entry.getSettlementInstant();
         boolean settled =
             settledAt != null
-                && !LocalDate.ofInstant(settledAt, ZoneId.of("America/Chicago")).isAfter(current);
+                && !LocalDate.ofInstant(settledAt, config.timeZone()).isAfter(current);
 
         if (entry instanceof LedgerEntry) {
           LedgerEntry ledgerEntry = (LedgerEntry) entry;
@@ -238,7 +241,7 @@ public class BalanceService {
         Instant settledAt = unsettledEntry.getSettlementInstant();
         boolean settled =
             settledAt != null
-                && !LocalDate.ofInstant(settledAt, ZoneId.of("America/Chicago")).isAfter(current);
+                && !LocalDate.ofInstant(settledAt, config.timeZone()).isAfter(current);
 
         if (settled) {
           if (unsettledEntry instanceof LedgerEntry) {

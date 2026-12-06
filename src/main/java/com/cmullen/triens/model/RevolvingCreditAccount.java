@@ -71,7 +71,9 @@ public class RevolvingCreditAccount extends FinancialAccount {
       }
     }
 
-    return closingDailyBalance.cashBalance().compareTo(paymentTotal) <= 0;
+    BigDecimal amountDue = closingDailyBalance.cashBalance().negate().max(BigDecimal.ZERO);
+
+    return paymentTotal.compareTo(amountDue) >= 0;
   }
 
   public int getStatementClosingDate() {
@@ -85,5 +87,18 @@ public class RevolvingCreditAccount extends FinancialAccount {
   @Override
   public LedgerEntryType getInterestEntryType() {
     return LedgerEntryType.INTEREST;
+  }
+
+  public LocalDate getPaymentDueDate(LocalDate statementClose) {
+    LocalDate dueDate =
+        statementClose.withDayOfMonth(Math.min(statementDueDay, statementClose.lengthOfMonth()));
+
+    if (!dueDate.isAfter(statementClose)) {
+      LocalDate nextMonth = statementClose.plusMonths(1);
+
+      dueDate = nextMonth.withDayOfMonth(Math.min(statementDueDay, nextMonth.lengthOfMonth()));
+    }
+
+    return dueDate;
   }
 }

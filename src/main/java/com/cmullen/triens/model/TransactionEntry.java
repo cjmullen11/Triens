@@ -48,6 +48,10 @@ public abstract class TransactionEntry {
   }
 
   public void settle() {
+    if (isSettled()) {
+      throw new IllegalStateException("Entry is already settled");
+    }
+
     settledAt = Instant.now();
   }
 

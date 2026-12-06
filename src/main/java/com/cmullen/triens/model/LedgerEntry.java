@@ -2,6 +2,8 @@ package com.cmullen.triens.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.math.BigDecimal;
 
 @Entity
@@ -11,6 +13,7 @@ public class LedgerEntry extends TransactionEntry {
   private BigDecimal amount;
 
   @Column(nullable = false)
+  @Enumerated(EnumType.STRING)
   private LedgerEntryType type;
 
   public LedgerEntry(LedgerAccount account, BigDecimal amount, LedgerEntryType type) {

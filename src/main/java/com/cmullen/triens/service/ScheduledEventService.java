@@ -25,10 +25,12 @@ import com.cmullen.triens.repository.ScheduledEventRepository;
 import com.cmullen.triens.repository.SecurityRepository;
 import com.cmullen.triens.repository.TransactionEntryRepository;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -117,6 +119,8 @@ public class ScheduledEventService {
       executeRecurringTransactionEvent((RecurringTransactionEvent) event);
     } else if (event instanceof InterestEvent) {
       executeInterestEvent((InterestEvent) event);
+    } else {
+      throw new IllegalArgumentException("Unsupported event type");
     }
     updateNextRun(event);
   }
@@ -139,7 +143,7 @@ public class ScheduledEventService {
                 securityEntryRequest.quantity(),
                 securityEntryRequest.executionPrice());
         transactionEntires.add(securityEntry);
-      } else if (req instanceof CreateTransactionEntryRequest) {
+      } else if (req instanceof CreateLedgerEntryRequest) {
         CreateLedgerEntryRequest ledgerEntryRequest = (CreateLedgerEntryRequest) req;
         LedgerAccount account =
             ledgerAccountRepository.findById(ledgerEntryRequest.accountId()).orElseThrow();
@@ -162,7 +166,7 @@ public class ScheduledEventService {
   }
 
   private void executeInterestEvent(InterestEvent event) {
-    FinancialAccount account = event.getAccount();
+    FinancialAccount account = (FinancialAccount) Hibernate.unproxy(event.getAccount());
     if (account instanceof RevolvingCreditAccount) {
       RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
       InterestPeriod period = account.getInterestPeriod(event.getNextRun());
@@ -176,8 +180,8 @@ public class ScheduledEventService {
               .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateBetween(
                   revolvingCreditAccount.getUUID(),
                   TransactionStatus.INITIATED,
-                  period.start(),
-                  period.end());
+                  lastPeriod.end().plusDays(1),
+                  revolvingCreditAccount.getPaymentDueDate(lastPeriod.end()));
 
       if (revolvingCreditAccount.isGracePeriodEligible(statementBalance, entries)) {
         return;
@@ -187,7 +191,9 @@ public class ScheduledEventService {
     InterestPeriod period = account.getInterestPeriod(event.getNextRun());
     List<DailyBalance> dailyBalances =
         balanceService.getBalances(account.getUUID(), period.start(), period.end());
-    BigDecimal interestAmount = account.calculateInterest(dailyBalances);
+    BigDecimal interestAmount =
+        account.calculateInterest(dailyBalances).setScale(2, RoundingMode.HALF_EVEN);
+
     if (interestAmount.signum() == 0) {
       return;
     }

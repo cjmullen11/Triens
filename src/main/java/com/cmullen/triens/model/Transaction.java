@@ -96,6 +96,10 @@ public class Transaction {
     for (TransactionEntry entry : this.entries) {
       entry.setTransaction(this);
     }
+
+    if (status == TransactionStatus.INITIATED) {
+      initiatedAt = Instant.now();
+    }
   }
 
   public LocalDate getEffectiveDate() {
