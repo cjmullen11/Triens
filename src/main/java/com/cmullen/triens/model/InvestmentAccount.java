@@ -13,6 +13,7 @@ public class InvestmentAccount extends FinancialAccount {
     setName(name);
     setInterestPolicy(interestPolicy);
     setDescription(description);
+    setActive();
   }
 
   @Override

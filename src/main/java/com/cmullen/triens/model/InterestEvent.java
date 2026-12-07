@@ -14,13 +14,9 @@ public class InterestEvent extends ScheduledEvent {
   private FinancialAccount account;
 
   public InterestEvent(
-      String name,
-      Recurrence recurrence,
-      LocalDate nextRun,
-      FinancialAccount account,
-      int leadDays) {
+      Recurrence recurrence, LocalDate nextRun, FinancialAccount account, int leadDays) {
     super(
-        name,
+        "Interest event for " + account.getName() + " account.",
         "Interest event for " + account.getName() + " account.",
         recurrence,
         nextRun,

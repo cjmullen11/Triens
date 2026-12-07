@@ -112,11 +112,33 @@ public abstract class ScheduledEvent {
 
   public void deactivate() {
     active = false;
-    nextRun = null;
   }
 
-  public void activate(LocalDate nextRun) {
-    this.nextRun = nextRun;
+  public void activate() {
     active = true;
+  }
+
+  public UUID getId() {
+    return id;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  public void setRecurrence(Recurrence recurrence) {
+    this.recurrence = recurrence;
+  }
+
+  public void setLeadDays(int leadDays) {
+    this.leadDays = leadDays;
   }
 }

@@ -16,9 +16,18 @@ public class BankAccount extends FinancialAccount {
     setDescription(description);
     this.overdraftLimit = overdraftLimit;
     setInterestPolicy(interestPolicy);
+    setActive();
   }
 
   protected BankAccount() {
     // JPA
+  }
+
+  public BigDecimal getOverdraftLimit() {
+    return overdraftLimit;
+  }
+
+  public void setOverdraftLimit(BigDecimal overdraftLimit) {
+    this.overdraftLimit = overdraftLimit;
   }
 }

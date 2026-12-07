@@ -45,6 +45,7 @@ public class RevolvingCreditAccount extends FinancialAccount {
     this.defaultPaymentAccount = defaultPaymentAccount;
     this.statementClosingDay = statementClosingDay;
     this.statementDueDay = statementDueDay;
+    setActive();
   }
 
   public BigDecimal getAvailableCredit(BigDecimal balance) {
@@ -121,5 +122,37 @@ public class RevolvingCreditAccount extends FinancialAccount {
     }
 
     return dueDate;
+  }
+
+  public BigDecimal getCreditLimit() {
+    return creditLimit;
+  }
+
+  public void setCreditLimit(BigDecimal creditLimit) {
+    this.creditLimit = creditLimit;
+  }
+
+  public BankAccount getDefaultPaymentAccount() {
+    return defaultPaymentAccount;
+  }
+
+  public void setDefaultPaymentAccount(BankAccount defaultPaymentAccount) {
+    this.defaultPaymentAccount = defaultPaymentAccount;
+  }
+
+  public int getStatementClosingDay() {
+    return statementClosingDay;
+  }
+
+  public void setStatementClosingDay(int statementClosingDay) {
+    this.statementClosingDay = statementClosingDay;
+  }
+
+  public int getStatementDueDay() {
+    return statementDueDay;
+  }
+
+  public void setStatementDueDay(int statementDueDay) {
+    this.statementDueDay = statementDueDay;
   }
 }

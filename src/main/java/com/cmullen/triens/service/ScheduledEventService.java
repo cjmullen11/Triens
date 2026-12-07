@@ -29,6 +29,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.hibernate.Hibernate;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -85,8 +86,8 @@ public class ScheduledEventService {
 
   @Transactional
   public InterestEvent createInterestEvent(
-      String name, Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
-    return scheduledEventRepository.save(new InterestEvent(name, recurrence, nextRun, account, 0));
+      Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
+    return scheduledEventRepository.save(new InterestEvent(recurrence, nextRun, account, 0));
   }
 
   // Event management
@@ -249,5 +250,43 @@ public class ScheduledEventService {
 
   private LocalDate getMonthEnd(LocalDate date) {
     return date.withDayOfMonth(date.lengthOfMonth());
+  }
+
+  public void reactivateInterestEvent(FinancialAccount account) {
+    LocalDate today = LocalDate.now(config.timeZone());
+    InterestEvent event =
+        scheduledEventRepository.findInterestEventByAccountId(account.getUUID()).orElseThrow();
+
+    event.activate();
+
+    while (event.getNextRun().isBefore(today)) {
+      updateNextRun(event);
+    }
+  }
+
+  public void updateInterestEventRecurrence(
+      FinancialAccount account,
+      Optional<String> name,
+      Optional<String> description,
+      Optional<Recurrence> recurrence) {
+    InterestEvent event =
+        scheduledEventRepository.findInterestEventByAccountId(account.getUUID()).orElseThrow();
+
+    if (name.isPresent()) {
+      event.setName(name.get());
+    }
+    if (description.isPresent()) {
+      event.setDescription(description.get());
+    }
+    if (recurrence.isPresent()) {
+      event.setRecurrence(recurrence.get());
+    }
+  }
+
+  public void deactivateInterestEvent(FinancialAccount account) {
+    InterestEvent event =
+        scheduledEventRepository.findInterestEventByAccountId(account.getUUID()).orElseThrow();
+
+    event.deactivate();
   }
 }

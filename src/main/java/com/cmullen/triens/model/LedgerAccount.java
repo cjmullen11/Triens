@@ -75,4 +75,12 @@ public abstract class LedgerAccount {
   public void setDescription(String description) {
     this.description = description;
   }
+
+  public void setActive() {
+    active = true;
+  }
+
+  public void deactivate() {
+    active = false;
+  }
 }

@@ -13,6 +13,7 @@ public class LoanAccount extends FinancialAccount {
     setName(name);
     setDescription(description);
     setInterestPolicy(interestPolicy);
+    setActive();
   }
 
   @Override
