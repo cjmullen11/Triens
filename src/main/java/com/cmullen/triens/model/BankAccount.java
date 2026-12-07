@@ -13,7 +13,6 @@ public class BankAccount extends FinancialAccount {
   public BankAccount(
       String name, String description, BigDecimal overdraftLimit, InterestPolicy interestPolicy) {
     setName(name);
-    setDescription(description);
     this.overdraftLimit = overdraftLimit;
     setInterestPolicy(interestPolicy);
     setActive();

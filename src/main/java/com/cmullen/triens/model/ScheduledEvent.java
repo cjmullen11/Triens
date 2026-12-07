@@ -115,6 +115,10 @@ public abstract class ScheduledEvent {
   }
 
   public void activate() {
+    if (cancelledAt != null) {
+      throw new IllegalStateException("Cannot activate a cancelled event");
+    }
+
     active = true;
   }
 
@@ -140,5 +144,39 @@ public abstract class ScheduledEvent {
 
   public void setLeadDays(int leadDays) {
     this.leadDays = leadDays;
+  }
+
+  public void updateSchedulePostRun() {
+    lastRun = nextRun;
+
+    switch (recurrence) {
+      case ANNUALLY:
+        nextRun = nextRun.plusYears(1);
+        break;
+      case BIWEEKLY:
+        nextRun = nextRun.plusWeeks(2);
+        break;
+      case DAILY:
+        nextRun = nextRun.plusDays(1);
+        break;
+      case MONTHLY:
+        nextRun = nextRun.plusMonths(1);
+        break;
+      case MONTHLY_LAST_OF_MONTH:
+        nextRun = nextRun.plusMonths(1).withDayOfMonth(1).minusDays(1);
+        break;
+      case NONE:
+        nextRun = null;
+        deactivate();
+        break;
+      case QUARTERLY:
+        nextRun = nextRun.plusMonths(3);
+        break;
+      case WEEKLY:
+        nextRun = nextRun.plusWeeks(1);
+        break;
+      default:
+        throw new IllegalStateException("unsupported recurrence");
+    }
   }
 }

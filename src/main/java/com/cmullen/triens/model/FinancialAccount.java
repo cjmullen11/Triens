@@ -14,15 +14,40 @@ public abstract class FinancialAccount extends LedgerAccount {
     return interestPolicy.calculateInterest(dailyBalances);
   }
 
-  // just monthly by default
+  // based on recurrence
   public InterestPeriod getInterestPeriod(LocalDate postingDate) {
-    LocalDate end = postingDate;
+    LocalDate end = postingDate.minusDays(interestPolicy.getPostingDelayNumDays());
+    LocalDate start = end;
 
-    if (postingDate.getDayOfMonth() != postingDate.lengthOfMonth()) {
-      end = postingDate.withDayOfMonth(1).minusDays(1);
+    switch (interestPolicy.getRecurrence()) {
+      case ANNUALLY:
+        start = start.minusYears(1);
+        break;
+      case BIWEEKLY:
+        start = start.minusWeeks(2);
+        break;
+      case DAILY:
+        start = start.minusDays(1);
+        break;
+      case MONTHLY_LAST_OF_MONTH:
+        start = start.withDayOfMonth(1);
+        break;
+      case MONTHLY:
+        start = start.minusMonths(1);
+        break;
+      case NONE:
+        throw new IllegalStateException("cannot get interest period for a non recurring event");
+      case QUARTERLY:
+        start = start.minusMonths(3);
+        break;
+      case WEEKLY:
+        start = start.minusWeeks(1);
+        break;
+      default:
+        throw new IllegalStateException("Unsupport recurrence");
     }
 
-    return new InterestPeriod(end.withDayOfMonth(1), end);
+    return new InterestPeriod(start, end);
   }
 
   protected InterestPolicy getInterestPolicy() {

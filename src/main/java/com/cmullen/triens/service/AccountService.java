@@ -45,79 +45,99 @@ public class AccountService {
   private InterestPolicy resolveInterestPolicy(
       CreateInterestPolicyRequest createInterestPolicyRequest) {
     return new InterestPolicy(
-        createInterestPolicyRequest.type(), createInterestPolicyRequest.annualRate());
+        createInterestPolicyRequest.type(),
+        createInterestPolicyRequest.annualRate(),
+        createInterestPolicyRequest.recurrence(),
+        createInterestPolicyRequest.postingDelayNumDays());
   }
 
+  @Transactional
   public BankAccount createBankAccount(CreateBankAccountRequest createBankAccountRequest) {
     InterestPolicy interestPolicy =
         resolveInterestPolicy(createBankAccountRequest.createInterestPolicyRequest());
     BankAccount account =
-        new BankAccount(
-            createBankAccountRequest.name(),
-            createBankAccountRequest.description(),
-            createBankAccountRequest.overdraftLimit(),
-            interestPolicy);
+        ledgerAccountRepository.save(
+            new BankAccount(
+                createBankAccountRequest.name(),
+                createBankAccountRequest.description(),
+                createBankAccountRequest.overdraftLimit(),
+                interestPolicy));
 
     initializeInterestEvent(
         createBankAccountRequest.interestRecurrence(),
         createBankAccountRequest.interestFirstRun(),
         account);
-    return ledgerAccountRepository.save(account);
+    return account;
   }
 
+  @Transactional
   public InvestmentAccount createInvestmentAccount(
       CreateInvestmentAccountRequest createInvestmentAccountRequest) {
     InterestPolicy interestPolicy =
         resolveInterestPolicy(createInvestmentAccountRequest.createInterestPolicyRequest());
 
     InvestmentAccount account =
-        new InvestmentAccount(
-            createInvestmentAccountRequest.name(),
-            createInvestmentAccountRequest.description(),
-            interestPolicy);
+        ledgerAccountRepository.save(
+            new InvestmentAccount(
+                createInvestmentAccountRequest.name(),
+                createInvestmentAccountRequest.description(),
+                interestPolicy));
     initializeInterestEvent(
         createInvestmentAccountRequest.interestRecurrence(),
         createInvestmentAccountRequest.interestFirstRun(),
         account);
-    return ledgerAccountRepository.save(account);
+    return account;
   }
 
+  @Transactional
   public LoanAccount createLoanAccount(CreateLoanAccountRequest createLoanAccountRequest) {
     InterestPolicy interestPolicy =
         resolveInterestPolicy(createLoanAccountRequest.createInterestPolicyRequest());
 
     LoanAccount account =
-        new LoanAccount(
-            createLoanAccountRequest.name(),
-            createLoanAccountRequest.description(),
-            interestPolicy);
+        ledgerAccountRepository.save(
+            new LoanAccount(
+                createLoanAccountRequest.name(),
+                createLoanAccountRequest.description(),
+                interestPolicy));
     initializeInterestEvent(
         createLoanAccountRequest.interestRecurrence(),
         createLoanAccountRequest.interestFirstRun(),
         account);
-    return ledgerAccountRepository.save(account);
+    return account;
   }
 
+  @Transactional
   public RevolvingCreditAccount createRevolvingCreditAccount(
       CreateRevolvingCreditAccountRequest createRevolvingCreditAccountRequest) {
     InterestPolicy interestPolicy =
         resolveInterestPolicy(createRevolvingCreditAccountRequest.createInterestPolicyRequest());
 
+    LedgerAccount defaultPaymentAccount =
+        ledgerAccountRepository
+            .findById(createRevolvingCreditAccountRequest.defaultPaymentAccountUUID())
+            .orElseThrow();
+
+    if (!(defaultPaymentAccount instanceof BankAccount)) {
+      throw new IllegalArgumentException("Unsupport type of default payment account");
+    }
+
     RevolvingCreditAccount account =
-        new RevolvingCreditAccount(
-            createRevolvingCreditAccountRequest.name(),
-            createRevolvingCreditAccountRequest.description(),
-            interestPolicy,
-            createRevolvingCreditAccountRequest.creditLimit(),
-            createRevolvingCreditAccountRequest.defaultPaymentAccount(),
-            createRevolvingCreditAccountRequest.statementClosingDay(),
-            createRevolvingCreditAccountRequest.statementDueDay());
+        ledgerAccountRepository.save(
+            new RevolvingCreditAccount(
+                createRevolvingCreditAccountRequest.name(),
+                createRevolvingCreditAccountRequest.description(),
+                interestPolicy,
+                createRevolvingCreditAccountRequest.creditLimit(),
+                (BankAccount) defaultPaymentAccount,
+                createRevolvingCreditAccountRequest.statementClosingDay(),
+                createRevolvingCreditAccountRequest.statementDueDay()));
 
     initializeInterestEvent(
         createRevolvingCreditAccountRequest.interestRecurrence(),
         createRevolvingCreditAccountRequest.interestFirstRun(),
         account);
-    return ledgerAccountRepository.save(account);
+    return account;
   }
 
   private void initializeInterestEvent(

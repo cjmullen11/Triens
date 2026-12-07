@@ -87,6 +87,9 @@ public class ScheduledEventService {
   @Transactional
   public InterestEvent createInterestEvent(
       Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
+    if (recurrence == Recurrence.NONE) {
+      throw new IllegalArgumentException("Interest events must be recurring");
+    }
     return scheduledEventRepository.save(new InterestEvent(recurrence, nextRun, account, 0));
   }
 
@@ -126,7 +129,7 @@ public class ScheduledEventService {
     } else {
       throw new IllegalArgumentException("Unsupported event type");
     }
-    updateNextRun(event);
+    event.updateSchedulePostRun();
   }
 
   private List<TransactionEntry> resolveTransactionEntries(
@@ -213,45 +216,17 @@ public class ScheduledEventService {
   }
 
   // Scheduling utilities
-  private void updateNextRun(ScheduledEvent event) {
-    if (event.getRecurrence() == Recurrence.ONCE) {
-      deactivateScheduledEvent(event);
-      return;
-    }
-
-    LocalDate nextRun = event.getNextRun();
-
-    nextRun =
-        switch (event.getRecurrence()) {
-          case DAILY -> nextRun.plusDays(1);
-          case WEEKLY -> nextRun.plusWeeks(1);
-          case BIWEEKLY -> nextRun.plusWeeks(2);
-          case MONTHLY -> nextRun.plusMonths(1);
-          case QUARTERLY -> nextRun.plusMonths(3);
-          case ANNUALLY -> nextRun.plusYears(1);
-          case LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1));
-          case SECOND_LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1)).minusDays(1);
-          case THIRD_LAST_OF_MONTH -> getMonthEnd(nextRun.plusMonths(1)).minusDays(2);
-          default ->
-              throw new IllegalArgumentException("Unexpected value: " + event.getRecurrence());
-        };
-
-    event.setNextRun(nextRun);
-  }
 
   @Transactional
   public void deactivateScheduledEvent(UUID id) {
     scheduledEventRepository.findById(id).orElseThrow().deactivate();
   }
 
-  private void deactivateScheduledEvent(ScheduledEvent event) {
+  public void deactivateScheduledEvent(ScheduledEvent event) {
     event.deactivate();
   }
 
-  private LocalDate getMonthEnd(LocalDate date) {
-    return date.withDayOfMonth(date.lengthOfMonth());
-  }
-
+  @Transactional
   public void reactivateInterestEvent(FinancialAccount account) {
     LocalDate today = LocalDate.now(config.timeZone());
     InterestEvent event =
@@ -260,10 +235,11 @@ public class ScheduledEventService {
     event.activate();
 
     while (event.getNextRun().isBefore(today)) {
-      updateNextRun(event);
+      event.updateSchedulePostRun();
     }
   }
 
+  @Transactional
   public void updateInterestEventRecurrence(
       FinancialAccount account,
       Optional<String> name,
@@ -283,6 +259,7 @@ public class ScheduledEventService {
     }
   }
 
+  @Transactional
   public void deactivateInterestEvent(FinancialAccount account) {
     InterestEvent event =
         scheduledEventRepository.findInterestEventByAccountId(account.getUUID()).orElseThrow();

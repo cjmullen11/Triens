@@ -3,14 +3,14 @@ package com.cmullen.triens.model;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToOne;
 import java.time.LocalDate;
 
 @Entity
 public class InterestEvent extends ScheduledEvent {
 
-  @ManyToOne(fetch = FetchType.LAZY, optional = false)
-  @JoinColumn(name = "account_id", nullable = false)
+  @OneToOne(fetch = FetchType.LAZY, optional = false)
+  @JoinColumn(name = "account_id", nullable = false, unique = true)
   private FinancialAccount account;
 
   public InterestEvent(
