@@ -38,6 +38,18 @@ public class RevolvingCreditAccount extends FinancialAccount {
       BankAccount defaultPaymentAccount,
       int statementClosingDay,
       int statementDueDay) {
+    if (creditLimit.compareTo(BigDecimal.ZERO) < 0) {
+      throw new IllegalArgumentException("Invalid credit limit");
+    }
+
+    if (statementClosingDay < 1 || statementClosingDay > 31) {
+      throw new IllegalArgumentException("Invalid statement closing day");
+    }
+
+    if (statementDueDay < 1 || statementDueDay > 31) {
+      throw new IllegalArgumentException("Invalid statement due day");
+    }
+
     setName(name);
     setDescription(description);
     setInterestPolicy(interestPolicy);
@@ -76,11 +88,6 @@ public class RevolvingCreditAccount extends FinancialAccount {
 
   private LocalDate getStatementClosingDate(LocalDate date) {
     return date.withDayOfMonth(Math.min(statementClosingDay, date.lengthOfMonth()));
-  }
-
-  @Override
-  public BigDecimal calculateInterest(List<DailyBalance> DailyBalances) {
-    return getInterestPolicy().calculateInterest(DailyBalances);
   }
 
   public boolean isGracePeriodEligible(
@@ -129,6 +136,9 @@ public class RevolvingCreditAccount extends FinancialAccount {
   }
 
   public void setCreditLimit(BigDecimal creditLimit) {
+    if (creditLimit == null || creditLimit.signum() < 0) {
+      throw new IllegalArgumentException("invalid credit limit");
+    }
     this.creditLimit = creditLimit;
   }
 
@@ -144,15 +154,22 @@ public class RevolvingCreditAccount extends FinancialAccount {
     return statementClosingDay;
   }
 
-  public void setStatementClosingDay(int statementClosingDay) {
-    this.statementClosingDay = statementClosingDay;
+  public void setStatementClosingDay(int day) {
+    if (day < 1 || day > 31) {
+      throw new IllegalArgumentException("Invalid statement closing day");
+    }
+
+    statementClosingDay = day;
   }
 
   public int getStatementDueDay() {
     return statementDueDay;
   }
 
-  public void setStatementDueDay(int statementDueDay) {
-    this.statementDueDay = statementDueDay;
+  public void setStatementDueDay(int day) {
+    if (day < 1 || day > 31) {
+      throw new IllegalArgumentException("Invalid statement closing day");
+    }
+    this.statementDueDay = day;
   }
 }

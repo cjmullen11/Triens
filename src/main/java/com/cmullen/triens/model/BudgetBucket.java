@@ -12,9 +12,6 @@ public class BudgetBucket extends LedgerAccount {
   @Column(nullable = false)
   private int displayOrder;
 
-  @Column(nullable = false)
-  private boolean active;
-
   @Embedded private BudgetGoal goal;
 
   @Override

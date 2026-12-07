@@ -1,6 +1,5 @@
 package com.cmullen.triens.service;
 
-import com.cmullen.triens.config.TriensProperties;
 import com.cmullen.triens.dto.CreateBankAccountRequest;
 import com.cmullen.triens.dto.CreateInterestPolicyRequest;
 import com.cmullen.triens.dto.CreateInvestmentAccountRequest;
@@ -15,7 +14,6 @@ import com.cmullen.triens.model.LoanAccount;
 import com.cmullen.triens.model.Recurrence;
 import com.cmullen.triens.model.RevolvingCreditAccount;
 import com.cmullen.triens.repository.LedgerAccountRepository;
-import com.cmullen.triens.repository.ScheduledEventRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -26,20 +24,14 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional(readOnly = true)
 public class AccountService {
-  LedgerAccountRepository ledgerAccountRepository;
-  TriensProperties config;
-  ScheduledEventService scheduledEventService;
-  ScheduledEventRepository scheduledEventRepository;
+  final LedgerAccountRepository ledgerAccountRepository;
+  final ScheduledEventService scheduledEventService;
 
   public AccountService(
       LedgerAccountRepository ledgerAccountRepository,
-      TriensProperties config,
-      ScheduledEventService scheduledEventService,
-      ScheduledEventRepository scheduledEventRepository) {
+      ScheduledEventService scheduledEventService) {
     this.ledgerAccountRepository = ledgerAccountRepository;
-    this.config = config;
     this.scheduledEventService = scheduledEventService;
-    this.scheduledEventRepository = scheduledEventRepository;
   }
 
   private InterestPolicy resolveInterestPolicy(
@@ -170,18 +162,18 @@ public class AccountService {
   @Transactional
   public void archiveAccount(UUID accountId) {
     LedgerAccount account = getAccount(accountId);
-    getAccount(accountId).deactivate();
-    if (account instanceof FinancialAccount) {
-      scheduledEventService.deactivateInterestEvent((FinancialAccount) account);
+    account.deactivate();
+    if (account instanceof FinancialAccount financialAccount) {
+      scheduledEventService.deactivateInterestEvent(financialAccount);
     }
   }
 
   @Transactional
   public void restoreAccount(UUID accountId) {
     LedgerAccount account = getAccount(accountId);
-    getAccount(accountId).setActive();
-    if (account instanceof FinancialAccount) {
-      scheduledEventService.reactivateInterestEvent((FinancialAccount) account);
+    account.setActive();
+    if (account instanceof FinancialAccount financialAccount) {
+      scheduledEventService.reactivateInterestEvent(financialAccount);
     }
   }
 

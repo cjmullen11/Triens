@@ -85,7 +85,10 @@ public class InterestPolicy {
     for (DailyBalance db : dailyBalances) {
       BigDecimal interestBearingBalance = db.cashBalance().add(interest);
 
-      interest = interest.add(interestBearingBalance.multiply(dailyRate));
+      interest =
+          interest.add(
+              interestBearingBalance.multiply(dailyRate, MathContext.DECIMAL128),
+              MathContext.DECIMAL128);
     }
 
     return interest;
@@ -96,7 +99,10 @@ public class InterestPolicy {
     BigDecimal dailyRate = getDailyRate();
 
     for (DailyBalance db : dailyBalances) {
-      interest = interest.add(db.principalCashBalance().multiply(dailyRate));
+      interest =
+          interest.add(
+              db.principalCashBalance().multiply(dailyRate, MathContext.DECIMAL128),
+              MathContext.DECIMAL128);
     }
     return interest;
   }
@@ -106,7 +112,9 @@ public class InterestPolicy {
     BigDecimal dailyRate = getDailyRate();
 
     for (DailyBalance db : dailyBalances) {
-      interest = interest.add(db.cashBalance().multiply(dailyRate));
+      interest =
+          interest.add(
+              db.cashBalance().multiply(dailyRate, MathContext.DECIMAL128), MathContext.DECIMAL128);
     }
     return interest;
   }
