@@ -9,4 +9,16 @@ public class BankAccount extends FinancialAccount {
 
   @Column(precision = 19, scale = 2)
   private BigDecimal overdraftLimit;
+
+  public BankAccount(
+      String name, String description, BigDecimal overdraftLimit, InterestPolicy interestPolicy) {
+    setName(name);
+    setDescription(description);
+    this.overdraftLimit = overdraftLimit;
+    setInterestPolicy(interestPolicy);
+  }
+
+  protected BankAccount() {
+    // JPA
+  }
 }

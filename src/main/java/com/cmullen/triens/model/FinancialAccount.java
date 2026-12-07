@@ -29,6 +29,10 @@ public abstract class FinancialAccount extends LedgerAccount {
     return interestPolicy;
   }
 
+  protected void setInterestPolicy(InterestPolicy interestPolicy) {
+    this.interestPolicy = interestPolicy;
+  }
+
   public LedgerEntryType getInterestEntryType() {
     return LedgerEntryType.GENERAL;
   }

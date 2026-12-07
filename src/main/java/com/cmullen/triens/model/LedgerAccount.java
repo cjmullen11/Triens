@@ -10,7 +10,6 @@ import jakarta.persistence.InheritanceType;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import java.time.Instant;
-import java.util.Currency;
 import java.util.UUID;
 
 @Entity
@@ -22,6 +21,11 @@ public abstract class LedgerAccount {
 
   @Column(nullable = false)
   private String name;
+
+  @Column(nullable = false)
+  private boolean active;
+
+  private String description;
 
   @Column(nullable = false, updatable = false)
   private Instant createdAt;
@@ -44,14 +48,6 @@ public abstract class LedgerAccount {
     updatedAt = Instant.now();
   }
 
-  @Column(nullable = false)
-  private boolean active;
-
-  private String description;
-
-  @Column(nullable = false)
-  private Currency currency;
-
   public String getName() {
     return name;
   }
@@ -66,5 +62,17 @@ public abstract class LedgerAccount {
 
   public UUID getUUID() {
     return id;
+  }
+
+  public void setName(String name) {
+    this.name = name;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public void setDescription(String description) {
+    this.description = description;
   }
 }

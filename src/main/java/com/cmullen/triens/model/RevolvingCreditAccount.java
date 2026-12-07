@@ -26,6 +26,27 @@ public class RevolvingCreditAccount extends FinancialAccount {
   @Column(nullable = false)
   private int statementDueDay;
 
+  protected RevolvingCreditAccount() {
+    // JPA
+  }
+
+  public RevolvingCreditAccount(
+      String name,
+      String description,
+      InterestPolicy interestPolicy,
+      BigDecimal creditLimit,
+      BankAccount defaultPaymentAccount,
+      int statementClosingDay,
+      int statementDueDay) {
+    setName(name);
+    setDescription(description);
+    setInterestPolicy(interestPolicy);
+    this.creditLimit = creditLimit;
+    this.defaultPaymentAccount = defaultPaymentAccount;
+    this.statementClosingDay = statementClosingDay;
+    this.statementDueDay = statementDueDay;
+  }
+
   public BigDecimal getAvailableCredit(BigDecimal balance) {
     return creditLimit.add(balance);
   }

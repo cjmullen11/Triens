@@ -18,7 +18,9 @@ public class InterestPolicy {
   @Column(nullable = false, precision = 10, scale = 6)
   private BigDecimal annualRate;
 
-  protected InterestPolicy() {}
+  protected InterestPolicy() {
+    // JPA
+  }
 
   public InterestPolicy(InterestType interestType, BigDecimal annualRate) {
     this.interestType = interestType;
