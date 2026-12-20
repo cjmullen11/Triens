@@ -13,15 +13,19 @@ public class InterestEvent extends ScheduledEvent {
   @JoinColumn(name = "account_id", nullable = false, unique = true)
   private FinancialAccount account;
 
+  private InterestPeriod lastInterestPeriod;
+
   public InterestEvent(
-      Recurrence recurrence, LocalDate nextRun, FinancialAccount account, int leadDays) {
+      Recurrence recurrence, LocalDate lastRun, FinancialAccount account, int leadDays) {
     super(
         "Interest event for " + account.getName() + " account.",
         "Interest event for " + account.getName() + " account.",
         recurrence,
-        nextRun,
+        lastRun,
         leadDays);
     this.account = account;
+    super.updateSchedulePostRun();
+    lastInterestPeriod = new InterestPeriod(null, lastRun);
   }
 
   protected InterestEvent() {
@@ -30,5 +34,9 @@ public class InterestEvent extends ScheduledEvent {
 
   public FinancialAccount getAccount() {
     return account;
+  }
+
+  public InterestPeriod getLastInterestPeriod() {
+    return lastInterestPeriod;
   }
 }

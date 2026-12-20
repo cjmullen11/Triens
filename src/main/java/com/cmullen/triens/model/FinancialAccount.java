@@ -15,22 +15,10 @@ public abstract class FinancialAccount extends LedgerAccount {
   }
 
   // based on recurrence
-  public InterestPeriod getInterestPeriod(LocalDate postingDate, Recurrence recurrence) {
+  public InterestPeriod getInterestPeriod(InterestEvent event) {
+    LocalDate postingDate = event.getNextRun();
     LocalDate end = postingDate.minusDays(interestPolicy.getPostingDelayNumDays());
-
-    LocalDate start =
-        switch (recurrence) {
-          case DAILY -> end;
-          case WEEKLY -> end.minusWeeks(1).plusDays(1);
-          case BIWEEKLY -> end.minusWeeks(2).plusDays(1);
-          case MONTHLY -> end.minusMonths(1).plusDays(1);
-          case QUARTERLY -> end.minusMonths(3).plusDays(1);
-          case ANNUALLY -> end.minusYears(1).plusDays(1);
-          case MONTHLY_LAST_OF_MONTH -> end.withDayOfMonth(1);
-          case NONE ->
-              throw new IllegalStateException(
-                  "Cannot calculate an interest period without recurrence");
-        };
+    LocalDate start = event.getLastInterestPeriod().end().plusDays(1);
 
     return new InterestPeriod(start, end);
   }

@@ -86,11 +86,11 @@ public class ScheduledEventService {
 
   @Transactional
   public InterestEvent createInterestEvent(
-      Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
+      Recurrence recurrence, LocalDate lastRun, FinancialAccount account) {
     if (recurrence == Recurrence.NONE) {
       throw new IllegalArgumentException("Interest events must be recurring");
     }
-    return scheduledEventRepository.save(new InterestEvent(recurrence, nextRun, account, 0));
+    return scheduledEventRepository.save(new InterestEvent(recurrence, lastRun, account, 0));
   }
 
   // Event management
@@ -176,10 +176,8 @@ public class ScheduledEventService {
     FinancialAccount account = (FinancialAccount) Hibernate.unproxy(event.getAccount());
     if (account instanceof RevolvingCreditAccount) {
       RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
-      InterestPeriod period = account.getInterestPeriod(event.getNextRun(), event.getRecurrence());
 
-      InterestPeriod lastPeriod =
-          account.getInterestPeriod(period.start().minusDays(1), event.getRecurrence());
+      InterestPeriod lastPeriod = event.getLastInterestPeriod();
       DailyBalance statementBalance =
           balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriod.end());
 
@@ -196,7 +194,7 @@ public class ScheduledEventService {
       }
     }
 
-    InterestPeriod period = account.getInterestPeriod(event.getNextRun(), event.getRecurrence());
+    InterestPeriod period = account.getInterestPeriod(event);
     List<DailyBalance> dailyBalances =
         balanceService.getBalances(account.getUUID(), period.start(), period.end());
     BigDecimal interestAmount =
