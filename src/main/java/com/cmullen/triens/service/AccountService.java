@@ -15,7 +15,6 @@ import com.cmullen.triens.model.Recurrence;
 import com.cmullen.triens.model.RevolvingCreditAccount;
 import com.cmullen.triens.repository.LedgerAccountRepository;
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -52,10 +51,7 @@ public class AccountService {
                 createBankAccountRequest.overdraftLimit(),
                 interestPolicy));
 
-    initializeInterestEvent(
-        createBankAccountRequest.interestRecurrence(),
-        createBankAccountRequest.interestFirstRun(),
-        account);
+    initializeInterestEvent(createBankAccountRequest.recurrence(), account);
     return account;
   }
 
@@ -71,10 +67,7 @@ public class AccountService {
                 createInvestmentAccountRequest.name(),
                 createInvestmentAccountRequest.description(),
                 interestPolicy));
-    initializeInterestEvent(
-        createInvestmentAccountRequest.interestRecurrence(),
-        createInvestmentAccountRequest.interestFirstRun(),
-        account);
+    initializeInterestEvent(createInvestmentAccountRequest.recurrence(), account);
     return account;
   }
 
@@ -89,10 +82,7 @@ public class AccountService {
                 createLoanAccountRequest.name(),
                 createLoanAccountRequest.description(),
                 interestPolicy));
-    initializeInterestEvent(
-        createLoanAccountRequest.interestRecurrence(),
-        createLoanAccountRequest.interestFirstRun(),
-        account);
+    initializeInterestEvent(createLoanAccountRequest.recurrence(), account);
     return account;
   }
 
@@ -119,19 +109,14 @@ public class AccountService {
                 interestPolicy,
                 createRevolvingCreditAccountRequest.creditLimit(),
                 (BankAccount) defaultPaymentAccount,
-                createRevolvingCreditAccountRequest.statementClosingDay(),
-                createRevolvingCreditAccountRequest.statementDueDay()));
+                createRevolvingCreditAccountRequest.statementToPaymentDelta()));
 
-    initializeInterestEvent(
-        createRevolvingCreditAccountRequest.interestRecurrence(),
-        createRevolvingCreditAccountRequest.interestFirstRun(),
-        account);
+    initializeInterestEvent(createRevolvingCreditAccountRequest.recurrence(), account);
     return account;
   }
 
-  private void initializeInterestEvent(
-      Recurrence recurrence, LocalDate nextRun, FinancialAccount account) {
-    scheduledEventService.createInterestEvent(recurrence, nextRun, account);
+  private void initializeInterestEvent(Recurrence recurrence, FinancialAccount account) {
+    scheduledEventService.createInterestEvent(recurrence, account);
   }
 
   // Account retrieval
@@ -204,13 +189,11 @@ public class AccountService {
   }
 
   @Transactional
-  public void updateStatementSchedule(
-      UUID accountId, int statementClosingDay, int statementDueDay) {
+  public void updateStatementToPaymentDelta(UUID accountId, int statementToPaymentDelta) {
     LedgerAccount account = getAccount(accountId);
     if (!(account instanceof RevolvingCreditAccount)) {
       throw new IllegalArgumentException("Unsupported account type");
     }
-    ((RevolvingCreditAccount) account).setStatementClosingDay(statementClosingDay);
-    ((RevolvingCreditAccount) account).setStatementDueDay(statementDueDay);
+    ((RevolvingCreditAccount) account).setStatementToPaymentDelta(statementToPaymentDelta);
   }
 }

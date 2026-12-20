@@ -7,5 +7,5 @@ public record CreateLoanAccountRequest(
     String name,
     String description,
     CreateInterestPolicyRequest createInterestPolicyRequest,
-    Recurrence interestRecurrence,
+    Recurrence recurrence,
     LocalDate interestFirstRun) {}

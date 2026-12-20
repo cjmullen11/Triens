@@ -12,6 +12,7 @@ import com.cmullen.triens.model.InterestPeriod;
 import com.cmullen.triens.model.LedgerAccount;
 import com.cmullen.triens.model.LedgerEntry;
 import com.cmullen.triens.model.Recurrence;
+import com.cmullen.triens.model.RecurrenceType;
 import com.cmullen.triens.model.RecurringTransactionEvent;
 import com.cmullen.triens.model.RevolvingCreditAccount;
 import com.cmullen.triens.model.ScheduledEvent;
@@ -79,7 +80,6 @@ public class ScheduledEventService {
             dto.description(),
             dto.type(),
             dto.entries(),
-            dto.nextRun(),
             dto.recurrence(),
             dto.name(),
             dto.leadDays(),
@@ -87,14 +87,12 @@ public class ScheduledEventService {
   }
 
   @Transactional
-  public InterestEvent createInterestEvent(
-      Recurrence recurrence, LocalDate lastRun, FinancialAccount account) {
-    if (recurrence == Recurrence.NONE) {
+  public InterestEvent createInterestEvent(Recurrence recurrence, FinancialAccount account) {
+    if (recurrence.getRecurrenceType() == RecurrenceType.NONE) {
       throw new IllegalArgumentException("Interest events must be recurring");
     }
     return scheduledEventRepository.save(
-        new InterestEvent(
-            recurrence, lastRun, account, 0, config.autoApproveInterestTransactions()));
+        new InterestEvent(recurrence, account, 0, config.autoApproveInterestTransactions()));
   }
 
   // Event management
@@ -191,7 +189,7 @@ public class ScheduledEventService {
                   revolvingCreditAccount.getUUID(),
                   TransactionStatus.INITIATED,
                   lastPeriod.end().plusDays(1),
-                  revolvingCreditAccount.getPaymentDueDate(lastPeriod.end()));
+                  event.getNextRun());
 
       if (revolvingCreditAccount.isGracePeriodEligible(statementBalance, entries)) {
         return;

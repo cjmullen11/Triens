@@ -20,11 +20,9 @@ public class RevolvingCreditAccount extends FinancialAccount {
   @JoinColumn(name = "default_payment_account_id")
   private BankAccount defaultPaymentAccount;
 
+  // int # of days between statement/period closing an payment due date.
   @Column(nullable = false)
-  private int statementClosingDay;
-
-  @Column(nullable = false)
-  private int statementDueDay;
+  private int statementToPaymentDelta;
 
   protected RevolvingCreditAccount() {
     // JPA
@@ -36,18 +34,14 @@ public class RevolvingCreditAccount extends FinancialAccount {
       InterestPolicy interestPolicy,
       BigDecimal creditLimit,
       BankAccount defaultPaymentAccount,
-      int statementClosingDay,
-      int statementDueDay) {
+      int statementToPaymentDelta) {
     if (creditLimit.compareTo(BigDecimal.ZERO) < 0) {
       throw new IllegalArgumentException("Invalid credit limit");
     }
 
-    if (statementClosingDay < 1 || statementClosingDay > 31) {
-      throw new IllegalArgumentException("Invalid statement closing day");
-    }
-
-    if (statementDueDay < 1 || statementDueDay > 31) {
-      throw new IllegalArgumentException("Invalid statement due day");
+    if (statementToPaymentDelta < 0 || statementToPaymentDelta > 28) {
+      throw new IllegalArgumentException(
+          "Invalid statement to payment delta, must be 0 to 28 days");
     }
 
     setName(name);
@@ -55,8 +49,7 @@ public class RevolvingCreditAccount extends FinancialAccount {
     setInterestPolicy(interestPolicy);
     this.creditLimit = creditLimit;
     this.defaultPaymentAccount = defaultPaymentAccount;
-    this.statementClosingDay = statementClosingDay;
-    this.statementDueDay = statementDueDay;
+    this.statementToPaymentDelta = statementToPaymentDelta;
     setActive();
   }
 
@@ -75,20 +68,15 @@ public class RevolvingCreditAccount extends FinancialAccount {
 
   @Override
   public InterestPeriod getInterestPeriod(InterestEvent event) {
-    LocalDate postingDate = event.getNextRun();
-    LocalDate end = getStatementClosingDate(postingDate);
-
-    if (end.isAfter(postingDate)) {
-      end = getStatementClosingDate(postingDate.minusMonths(1));
-    }
-
-    LocalDate start = getStatementClosingDate(end.minusMonths(1)).plusDays(1);
+    LocalDate end = getStatementClosingDate(event);
+    LocalDate start = event.getLastInterestPeriod().end().plusDays(1);
 
     return new InterestPeriod(start, end);
   }
 
-  private LocalDate getStatementClosingDate(LocalDate date) {
-    return date.withDayOfMonth(Math.min(statementClosingDay, date.lengthOfMonth()));
+  private LocalDate getStatementClosingDate(InterestEvent event) {
+    LocalDate postingDate = event.getNextRun();
+    return postingDate.minusDays(statementToPaymentDelta);
   }
 
   public boolean isGracePeriodEligible(
@@ -106,30 +94,9 @@ public class RevolvingCreditAccount extends FinancialAccount {
     return paymentTotal.compareTo(amountDue) >= 0;
   }
 
-  public int getStatementClosingDate() {
-    return statementClosingDay;
-  }
-
-  public int getStatementDueDate() {
-    return statementDueDay;
-  }
-
   @Override
   public LedgerEntryType getInterestEntryType() {
     return LedgerEntryType.INTEREST;
-  }
-
-  public LocalDate getPaymentDueDate(LocalDate statementClose) {
-    LocalDate dueDate =
-        statementClose.withDayOfMonth(Math.min(statementDueDay, statementClose.lengthOfMonth()));
-
-    if (!dueDate.isAfter(statementClose)) {
-      LocalDate nextMonth = statementClose.plusMonths(1);
-
-      dueDate = nextMonth.withDayOfMonth(Math.min(statementDueDay, nextMonth.lengthOfMonth()));
-    }
-
-    return dueDate;
   }
 
   public BigDecimal getCreditLimit() {
@@ -151,26 +118,7 @@ public class RevolvingCreditAccount extends FinancialAccount {
     this.defaultPaymentAccount = defaultPaymentAccount;
   }
 
-  public int getStatementClosingDay() {
-    return statementClosingDay;
-  }
-
-  public void setStatementClosingDay(int day) {
-    if (day < 1 || day > 31) {
-      throw new IllegalArgumentException("Invalid statement closing day");
-    }
-
-    statementClosingDay = day;
-  }
-
-  public int getStatementDueDay() {
-    return statementDueDay;
-  }
-
-  public void setStatementDueDay(int day) {
-    if (day < 1 || day > 31) {
-      throw new IllegalArgumentException("Invalid statement closing day");
-    }
-    this.statementDueDay = day;
+  public void setStatementToPaymentDelta(int statementToPaymentDelta) {
+    this.statementToPaymentDelta = statementToPaymentDelta;
   }
 }

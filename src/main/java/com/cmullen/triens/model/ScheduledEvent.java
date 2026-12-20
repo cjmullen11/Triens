@@ -159,12 +159,9 @@ public abstract class ScheduledEvent {
   public void updateSchedulePostRun() {
     lastRun = nextRun;
 
-    switch (recurrence) {
+    switch (recurrence.getRecurrenceType()) {
       case ANNUALLY:
         nextRun = nextRun.plusYears(1);
-        break;
-      case BIWEEKLY:
-        nextRun = nextRun.plusWeeks(2);
         break;
       case DAILY:
         nextRun = nextRun.plusDays(1);
@@ -178,9 +175,6 @@ public abstract class ScheduledEvent {
       case NONE:
         nextRun = null;
         deactivate();
-        break;
-      case QUARTERLY:
-        nextRun = nextRun.plusMonths(3);
         break;
       case WEEKLY:
         nextRun = nextRun.plusWeeks(1);

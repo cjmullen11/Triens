@@ -9,5 +9,5 @@ public record CreateBankAccountRequest(
     String description,
     BigDecimal overdraftLimit,
     CreateInterestPolicyRequest createInterestPolicyRequest,
-    Recurrence interestRecurrence,
+    Recurrence recurrence,
     LocalDate interestFirstRun) {}
