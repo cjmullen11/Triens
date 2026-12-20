@@ -176,9 +176,10 @@ public class ScheduledEventService {
     FinancialAccount account = (FinancialAccount) Hibernate.unproxy(event.getAccount());
     if (account instanceof RevolvingCreditAccount) {
       RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
-      InterestPeriod period = account.getInterestPeriod(event.getNextRun());
+      InterestPeriod period = account.getInterestPeriod(event.getNextRun(), event.getRecurrence());
 
-      InterestPeriod lastPeriod = account.getInterestPeriod(period.start().minusDays(1));
+      InterestPeriod lastPeriod =
+          account.getInterestPeriod(period.start().minusDays(1), event.getRecurrence());
       DailyBalance statementBalance =
           balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriod.end());
 
@@ -195,7 +196,7 @@ public class ScheduledEventService {
       }
     }
 
-    InterestPeriod period = account.getInterestPeriod(event.getNextRun());
+    InterestPeriod period = account.getInterestPeriod(event.getNextRun(), event.getRecurrence());
     List<DailyBalance> dailyBalances =
         balanceService.getBalances(account.getUUID(), period.start(), period.end());
     BigDecimal interestAmount =

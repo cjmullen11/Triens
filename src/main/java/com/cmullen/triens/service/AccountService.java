@@ -39,7 +39,6 @@ public class AccountService {
     return new InterestPolicy(
         createInterestPolicyRequest.type(),
         createInterestPolicyRequest.annualRate(),
-        createInterestPolicyRequest.recurrence(),
         createInterestPolicyRequest.postingDelayNumDays());
   }
 

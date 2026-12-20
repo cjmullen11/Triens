@@ -74,7 +74,7 @@ public class RevolvingCreditAccount extends FinancialAccount {
   }
 
   @Override
-  public InterestPeriod getInterestPeriod(LocalDate postingDate) {
+  public InterestPeriod getInterestPeriod(LocalDate postingDate, Recurrence recurrence) {
     LocalDate end = getStatementClosingDate(postingDate);
 
     if (end.isAfter(postingDate)) {

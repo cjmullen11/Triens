@@ -13,6 +13,7 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 @Entity
@@ -163,7 +164,7 @@ public abstract class ScheduledEvent {
         nextRun = nextRun.plusMonths(1);
         break;
       case MONTHLY_LAST_OF_MONTH:
-        nextRun = nextRun.plusMonths(1).withDayOfMonth(1).minusDays(1);
+        nextRun = nextRun.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
         break;
       case NONE:
         nextRun = null;
