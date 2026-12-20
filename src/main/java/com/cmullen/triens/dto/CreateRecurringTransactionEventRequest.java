@@ -12,4 +12,5 @@ public record CreateRecurringTransactionEventRequest(
     LocalDate nextRun,
     Recurrence recurrence,
     String name,
-    int leadDays) {}
+    int leadDays,
+    boolean approved) {}

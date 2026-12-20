@@ -27,8 +27,9 @@ public class RecurringTransactionEvent extends ScheduledEvent {
       LocalDate nextRun,
       Recurrence recurrence,
       String name,
-      int leadDays) {
-    super(name, description, recurrence, nextRun, leadDays);
+      int leadDays,
+      boolean approved) {
+    super(name, description, recurrence, nextRun, leadDays, approved);
     this.type = type;
     entryTemplates = entries;
   }

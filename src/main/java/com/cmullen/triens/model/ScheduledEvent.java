@@ -43,6 +43,9 @@ public abstract class ScheduledEvent {
   @Column(nullable = false)
   private Instant updatedAt;
 
+  @Column(nullable = false)
+  private boolean approved;
+
   // last run of this scheduled event (creating a PROPOSED transaction),
   // not the last time the transaction actually occured.
   private LocalDate lastRun;
@@ -67,12 +70,18 @@ public abstract class ScheduledEvent {
   }
 
   public ScheduledEvent(
-      String name, String description, Recurrence recurrence, LocalDate nextRun, int leadDays) {
+      String name,
+      String description,
+      Recurrence recurrence,
+      LocalDate nextRun,
+      int leadDays,
+      boolean approved) {
     this.name = name;
     this.description = description;
     this.recurrence = recurrence;
     this.nextRun = nextRun;
     this.leadDays = leadDays;
+    this.approved = approved;
     active = true;
   }
 
@@ -179,5 +188,9 @@ public abstract class ScheduledEvent {
       default:
         throw new IllegalStateException("unsupported recurrence");
     }
+  }
+
+  public boolean isApproved() {
+    return approved;
   }
 }

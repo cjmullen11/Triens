@@ -17,7 +17,7 @@ public abstract class FinancialAccount extends LedgerAccount {
   // based on recurrence
   public InterestPeriod getInterestPeriod(InterestEvent event) {
     LocalDate postingDate = event.getNextRun();
-    LocalDate end = postingDate.minusDays(interestPolicy.getPostingDelayNumDays());
+    LocalDate end = postingDate.minusDays(1);
     LocalDate start = event.getLastInterestPeriod().end().plusDays(1);
 
     return new InterestPeriod(start, end);

@@ -1,6 +1,7 @@
 triens:
   time-zone: America/Chicago
   currency: USD
+  auto-approve-interest-transactions: true
   scheduling:
     max-lead-days: 7
     cron: "0 0 16 * * *"

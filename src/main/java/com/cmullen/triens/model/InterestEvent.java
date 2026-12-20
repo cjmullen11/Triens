@@ -16,13 +16,18 @@ public class InterestEvent extends ScheduledEvent {
   private InterestPeriod lastInterestPeriod;
 
   public InterestEvent(
-      Recurrence recurrence, LocalDate lastRun, FinancialAccount account, int leadDays) {
+      Recurrence recurrence,
+      LocalDate lastRun,
+      FinancialAccount account,
+      int leadDays,
+      boolean approved) {
     super(
         "Interest event for " + account.getName() + " account.",
         "Interest event for " + account.getName() + " account.",
         recurrence,
         lastRun,
-        leadDays);
+        leadDays,
+        approved);
     this.account = account;
     super.updateSchedulePostRun();
     lastInterestPeriod = new InterestPeriod(null, lastRun);

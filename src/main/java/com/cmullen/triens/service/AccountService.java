@@ -37,9 +37,7 @@ public class AccountService {
   private InterestPolicy resolveInterestPolicy(
       CreateInterestPolicyRequest createInterestPolicyRequest) {
     return new InterestPolicy(
-        createInterestPolicyRequest.type(),
-        createInterestPolicyRequest.annualRate(),
-        createInterestPolicyRequest.postingDelayNumDays());
+        createInterestPolicyRequest.type(), createInterestPolicyRequest.annualRate());
   }
 
   @Transactional

@@ -17,6 +17,7 @@ import com.cmullen.triens.model.RevolvingCreditAccount;
 import com.cmullen.triens.model.ScheduledEvent;
 import com.cmullen.triens.model.Security;
 import com.cmullen.triens.model.SecurityEntry;
+import com.cmullen.triens.model.Transaction;
 import com.cmullen.triens.model.TransactionEntry;
 import com.cmullen.triens.model.TransactionStatus;
 import com.cmullen.triens.model.TransactionType;
@@ -81,7 +82,8 @@ public class ScheduledEventService {
             dto.nextRun(),
             dto.recurrence(),
             dto.name(),
-            dto.leadDays()));
+            dto.leadDays(),
+            dto.approved()));
   }
 
   @Transactional
@@ -90,7 +92,9 @@ public class ScheduledEventService {
     if (recurrence == Recurrence.NONE) {
       throw new IllegalArgumentException("Interest events must be recurring");
     }
-    return scheduledEventRepository.save(new InterestEvent(recurrence, lastRun, account, 0));
+    return scheduledEventRepository.save(
+        new InterestEvent(
+            recurrence, lastRun, account, 0, config.autoApproveInterestTransactions()));
   }
 
   // Event management
@@ -206,12 +210,17 @@ public class ScheduledEventService {
     List<TransactionEntry> interestEntries = new ArrayList<>() {};
     interestEntries.add(new LedgerEntry(account, interestAmount, account.getInterestEntryType()));
 
-    transactionService.proposeTransaction(
-        event.getDescription(),
-        TransactionType.INTEREST_CHARGE,
-        event.getNextRun(),
-        interestEntries,
-        event);
+    Transaction transaction =
+        transactionService.proposeTransaction(
+            event.getDescription(),
+            TransactionType.INTEREST_CHARGE,
+            event.getNextRun(),
+            interestEntries,
+            event);
+
+    if (event.isApproved()) {
+      transaction.initiate();
+    }
   }
 
   // Scheduling utilities

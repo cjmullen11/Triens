@@ -18,16 +18,13 @@ public class InterestPolicy {
   @Column(nullable = false, precision = 10, scale = 6)
   private BigDecimal annualRate;
 
-  private int postingDelayNumDays;
-
   protected InterestPolicy() {
     // JPA
   }
 
-  public InterestPolicy(InterestType interestType, BigDecimal annualRate, int postingDelayNumDays) {
+  public InterestPolicy(InterestType interestType, BigDecimal annualRate) {
     this.interestType = interestType;
     this.annualRate = annualRate;
-    this.postingDelayNumDays = postingDelayNumDays;
   }
 
   public InterestType getInterestType() {
@@ -44,14 +41,6 @@ public class InterestPolicy {
 
   public void setAnnualRate(BigDecimal annualRate) {
     this.annualRate = annualRate;
-  }
-
-  public int getPostingDelayNumDays() {
-    return postingDelayNumDays;
-  }
-
-  public void setPostingDelayNumDays(int postingDelayNumDays) {
-    this.postingDelayNumDays = postingDelayNumDays;
   }
 
   public BigDecimal calculateInterest(List<DailyBalance> dailyBalances) {
