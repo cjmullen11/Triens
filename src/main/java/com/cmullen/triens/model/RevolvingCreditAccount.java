@@ -67,15 +67,7 @@ public class RevolvingCreditAccount extends FinancialAccount {
   }
 
   @Override
-  public InterestPeriod getInterestPeriod(InterestEvent event) {
-    LocalDate end = getStatementClosingDate(event);
-    LocalDate start = event.getLastInterestPeriodEnd().plusDays(1);
-
-    return new InterestPeriod(start, end);
-  }
-
-  private LocalDate getStatementClosingDate(InterestEvent event) {
-    LocalDate postingDate = event.getNextRun();
+  public LocalDate getInterestPeriodEnd(LocalDate postingDate) {
     return postingDate.minusDays(statementToPaymentDelta);
   }
 

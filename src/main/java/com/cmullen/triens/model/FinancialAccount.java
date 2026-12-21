@@ -14,13 +14,13 @@ public abstract class FinancialAccount extends LedgerAccount {
     return interestPolicy.calculateInterest(dailyBalances);
   }
 
-  // based on recurrence
-  public InterestPeriod getInterestPeriod(InterestEvent event) {
-    LocalDate postingDate = event.getNextRun();
-    LocalDate end = postingDate.minusDays(1);
-    LocalDate start = event.getLastInterestPeriodEnd().plusDays(1);
+  public LocalDate getInterestPeriodEnd(LocalDate postingDate) {
+    return postingDate.minusDays(1);
+  }
 
-    return new InterestPeriod(start, end);
+  public InterestPeriod getInterestPeriod(InterestEvent event) {
+    return new InterestPeriod(
+        event.getLastInterestPeriodEnd().plusDays(1), getInterestPeriodEnd(event.getNextRun()));
   }
 
   protected InterestPolicy getInterestPolicy() {

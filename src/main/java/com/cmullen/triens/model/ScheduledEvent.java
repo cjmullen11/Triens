@@ -12,7 +12,6 @@ import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
 import java.util.UUID;
 
 @Entity
@@ -108,9 +107,8 @@ public abstract class ScheduledEvent {
     return nextRun;
   }
 
-  public void setNextRun(LocalDate next) {
-    lastRun = nextRun;
-    nextRun = next;
+  public void setNextRun(LocalDate nextRun) {
+    this.nextRun = nextRun;
   }
 
   public int getLeadDays() {
@@ -156,28 +154,11 @@ public abstract class ScheduledEvent {
   public void updateSchedulePostRun() {
     lastRun = nextRun;
 
-    switch (recurrence.getRecurrenceType()) {
-      case ANNUALLY:
-        nextRun = nextRun.plusYears(1);
-        break;
-      case DAILY:
-        nextRun = nextRun.plusDays(1);
-        break;
-      case MONTHLY:
-        nextRun = nextRun.plusMonths(1);
-        break;
-      case MONTHLY_LAST_OF_MONTH:
-        nextRun = nextRun.plusMonths(1).with(TemporalAdjusters.lastDayOfMonth());
-        break;
-      case NONE:
-        nextRun = null;
-        deactivate();
-        break;
-      case WEEKLY:
-        nextRun = nextRun.plusWeeks(1);
-        break;
-      default:
-        throw new IllegalStateException("unsupported recurrence");
+    if (recurrence.getRecurrenceType() == RecurrenceType.NONE) {
+      nextRun = null;
+      deactivate();
+    } else {
+      nextRun = recurrence.nextAfter(nextRun);
     }
   }
 

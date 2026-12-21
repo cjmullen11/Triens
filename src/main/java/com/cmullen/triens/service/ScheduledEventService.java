@@ -83,7 +83,8 @@ public class ScheduledEventService {
             dto.recurrence(),
             dto.name(),
             dto.leadDays(),
-            dto.approved()));
+            dto.approved(),
+            LocalDate.now()));
   }
 
   @Transactional
@@ -92,7 +93,8 @@ public class ScheduledEventService {
       throw new IllegalArgumentException("Interest events must be recurring");
     }
     return scheduledEventRepository.save(
-        new InterestEvent(recurrence, account, 0, config.autoApproveInterestTransactions()));
+        new InterestEvent(
+            recurrence, account, 0, config.autoApproveInterestTransactions(), LocalDate.now()));
   }
 
   // Event management
