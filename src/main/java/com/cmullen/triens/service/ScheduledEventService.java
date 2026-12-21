@@ -102,9 +102,6 @@ public class ScheduledEventService {
     event.cancel();
   }
 
-  @Transactional
-  public void updateScheduledEvent() {}
-
   // Scheduled execution
   // max leadDays = 7
   @Scheduled(cron = "${triens.scheduling.cron}", zone = "${triens.time-zone}")
@@ -179,16 +176,16 @@ public class ScheduledEventService {
     if (account instanceof RevolvingCreditAccount) {
       RevolvingCreditAccount revolvingCreditAccount = (RevolvingCreditAccount) account;
 
-      InterestPeriod lastPeriod = event.getLastInterestPeriod();
+      LocalDate lastPeriodEnd = event.getLastInterestPeriodEnd();
       DailyBalance statementBalance =
-          balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriod.end());
+          balanceService.getBalance(revolvingCreditAccount.getUUID(), lastPeriodEnd);
 
       List<TransactionEntry> entries =
           transactionEntryRepository
               .findByAccount_IdAndTransaction_StatusAndTransaction_EffectiveDateBetween(
                   revolvingCreditAccount.getUUID(),
                   TransactionStatus.INITIATED,
-                  lastPeriod.end().plusDays(1),
+                  lastPeriodEnd.plusDays(1),
                   event.getNextRun());
 
       if (revolvingCreditAccount.isGracePeriodEligible(statementBalance, entries)) {

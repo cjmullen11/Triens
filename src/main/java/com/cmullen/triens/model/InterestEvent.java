@@ -1,5 +1,6 @@
 package com.cmullen.triens.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -15,7 +16,8 @@ public class InterestEvent extends ScheduledEvent {
   @JoinColumn(name = "account_id", nullable = false, unique = true)
   private FinancialAccount account;
 
-  private InterestPeriod lastInterestPeriod;
+  @Column(nullable = false)
+  private LocalDate lastInterestPeriodEnd;
 
   public InterestEvent(
       Recurrence recurrence, FinancialAccount account, int leadDays, boolean approved) {
@@ -64,8 +66,8 @@ public class InterestEvent extends ScheduledEvent {
     }
     super.setNextRun(lastRun);
     this.account = account;
-    super.updateSchedulePostRun();
-    lastInterestPeriod = new InterestPeriod(null, lastRun);
+    updateSchedulePostRun();
+    lastInterestPeriodEnd = lastRun;
   }
 
   protected InterestEvent() {
@@ -76,7 +78,13 @@ public class InterestEvent extends ScheduledEvent {
     return account;
   }
 
-  public InterestPeriod getLastInterestPeriod() {
-    return lastInterestPeriod;
+  public LocalDate getLastInterestPeriodEnd() {
+    return lastInterestPeriodEnd;
+  }
+
+  @Override
+  public void updateSchedulePostRun() {
+    lastInterestPeriodEnd = account.getInterestPeriod(this).end();
+    super.updateSchedulePostRun();
   }
 }

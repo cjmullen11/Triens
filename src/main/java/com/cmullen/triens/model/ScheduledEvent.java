@@ -1,9 +1,8 @@
 package com.cmullen.triens.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -30,9 +29,7 @@ public abstract class ScheduledEvent {
 
   private LocalDate nextRun;
 
-  @Enumerated(EnumType.STRING)
-  @Column(nullable = false)
-  private Recurrence recurrence;
+  @Embedded private Recurrence recurrence;
 
   @Column(nullable = false)
   private boolean active;

@@ -2,6 +2,8 @@ package com.cmullen.triens.model;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 
 @Embeddable
 public class Recurrence {
@@ -9,6 +11,7 @@ public class Recurrence {
   private int day;
 
   @Column(nullable = false)
+  @Enumerated(EnumType.STRING)
   private RecurrenceType recurrenceType;
 
   public Recurrence(int day, RecurrenceType recurrenceType) {
@@ -27,6 +30,10 @@ public class Recurrence {
     if (recurrenceType != RecurrenceType.MONTHLY_LAST_OF_MONTH) {
       throw new IllegalArgumentException("Day must be provided");
     }
+  }
+
+  protected Recurrence() {
+    // JPA
   }
 
   public int getDay() {
